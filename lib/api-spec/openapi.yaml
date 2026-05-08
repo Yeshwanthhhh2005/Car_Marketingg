@@ -1,22 +1,41 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AutoPrime Used Car Marketplace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: cars
+    description: Car listings
+  - name: users
+    description: User management
+  - name: auth
+    description: Authentication
+  - name: favorites
+    description: Saved/favorite cars
+  - name: sell
+    description: Sell car workflow
+  - name: testdrives
+    description: Test drive bookings
+  - name: financing
+    description: Financing and EMI
+  - name: dashboard
+    description: Dashboard summaries
+  - name: admin
+    description: Admin operations
+  - name: inspections
+    description: Inspection management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +43,568 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /cars:
+    get:
+      operationId: listCars
+      tags: [cars]
+      summary: List car listings with filters
+      parameters:
+        - name: brand
+          in: query
+          schema:
+            type: string
+        - name: model
+          in: query
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: fuelType
+          in: query
+          schema:
+            type: string
+            enum: [petrol, diesel, electric, hybrid, cng]
+        - name: transmission
+          in: query
+          schema:
+            type: string
+            enum: [manual, automatic]
+        - name: bodyType
+          in: query
+          schema:
+            type: string
+            enum: [sedan, suv, hatchback, coupe, pickup, van, convertible]
+        - name: minYear
+          in: query
+          schema:
+            type: integer
+        - name: maxYear
+          in: query
+          schema:
+            type: integer
+        - name: maxKmDriven
+          in: query
+          schema:
+            type: integer
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: ownership
+          in: query
+          schema:
+            type: integer
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [price_asc, price_desc, year_desc, km_asc, newest]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 12
+      responses:
+        "200":
+          description: List of cars
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CarListResponse"
+
+  /cars/{id}:
+    get:
+      operationId: getCar
+      tags: [cars]
+      summary: Get car details by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Car details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CarDetail"
+        "404":
+          description: Car not found
+
+  /cars/{id}/similar:
+    get:
+      operationId: getSimilarCars
+      tags: [cars]
+      summary: Get similar car recommendations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Similar cars
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CarCard"
+
+  /cars/featured:
+    get:
+      operationId: getFeaturedCars
+      tags: [cars]
+      summary: Get featured/curated car listings
+      responses:
+        "200":
+          description: Featured cars
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CarCard"
+
+  /cars/brands:
+    get:
+      operationId: getBrands
+      tags: [cars]
+      summary: Get all available car brands with counts
+      responses:
+        "200":
+          description: Brands with car counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BrandSummary"
+
+  /cars/stats:
+    get:
+      operationId: getMarketplaceStats
+      tags: [dashboard]
+      summary: Get marketplace-level stats (total cars, cities, brands, etc.)
+      responses:
+        "200":
+          description: Marketplace statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketplaceStats"
+
+  /cars/trending:
+    get:
+      operationId: getTrendingCars
+      tags: [cars]
+      summary: Get trending/popular car models
+      responses:
+        "200":
+          description: Trending cars
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CarCard"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with phone/email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/verify-otp:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify OTP code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpBody"
+      responses:
+        "200":
+          description: OTP verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /favorites:
+    get:
+      operationId: listFavorites
+      tags: [favorites]
+      summary: Get user's saved/favorite cars
+      responses:
+        "200":
+          description: Favorite cars
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CarCard"
+    post:
+      operationId: addFavorite
+      tags: [favorites]
+      summary: Add car to favorites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FavoriteBody"
+      responses:
+        "201":
+          description: Added to favorites
+
+  /favorites/{carId}:
+    delete:
+      operationId: removeFavorite
+      tags: [favorites]
+      summary: Remove car from favorites
+      parameters:
+        - name: carId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Removed from favorites
+
+  /sell/valuate:
+    post:
+      operationId: valuateCar
+      tags: [sell]
+      summary: Get AI valuation estimate for a car
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValuateCarBody"
+      responses:
+        "200":
+          description: Valuation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValuationResult"
+
+  /sell/listings:
+    post:
+      operationId: createSellListing
+      tags: [sell]
+      summary: Create a new sell listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateListingBody"
+      responses:
+        "201":
+          description: Listing created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellListing"
+    get:
+      operationId: listMyListings
+      tags: [sell]
+      summary: Get current user's sell listings
+      responses:
+        "200":
+          description: User's listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SellListing"
+
+  /testdrives:
+    post:
+      operationId: bookTestDrive
+      tags: [testdrives]
+      summary: Book a test drive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookTestDriveBody"
+      responses:
+        "201":
+          description: Test drive booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestDrive"
+    get:
+      operationId: listTestDrives
+      tags: [testdrives]
+      summary: List user's test drive bookings
+      responses:
+        "200":
+          description: Test drive list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TestDrive"
+
+  /financing/emi-calculate:
+    post:
+      operationId: calculateEmi
+      tags: [financing]
+      summary: Calculate EMI for a car loan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmiCalculateBody"
+      responses:
+        "200":
+          description: EMI breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmiResult"
+
+  /financing/offers:
+    get:
+      operationId: listFinancingOffers
+      tags: [financing]
+      summary: Get available financing offers
+      parameters:
+        - name: carId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Financing offers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FinancingOffer"
+
+  /dashboard/buyer-summary:
+    get:
+      operationId: getBuyerDashboardSummary
+      tags: [dashboard]
+      summary: Get buyer dashboard summary (saved cars, active orders, test drives)
+      responses:
+        "200":
+          description: Buyer summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuyerDashboardSummary"
+
+  /dashboard/seller-summary:
+    get:
+      operationId: getSellerDashboardSummary
+      tags: [dashboard]
+      summary: Get seller dashboard summary (listed cars, offers, status)
+      responses:
+        "200":
+          description: Seller summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerDashboardSummary"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin-level platform analytics
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/cars:
+    get:
+      operationId: adminListCars
+      tags: [admin]
+      summary: Admin - list all cars with management info
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, sold]
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cars for admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CarListResponse"
+
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags: [admin]
+      summary: Admin - list all users
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [buyer, seller, admin, inspector, delivery]
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Users for admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserListResponse"
+
+  /inspections:
+    get:
+      operationId: listInspections
+      tags: [inspections]
+      summary: List inspections (for inspector team)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [scheduled, in_progress, completed]
+      responses:
+        "200":
+          description: Inspections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Inspection"
+
+  /inspections/{id}/report:
+    post:
+      operationId: submitInspectionReport
+      tags: [inspections]
+      summary: Submit inspection report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InspectionReportBody"
+      responses:
+        "200":
+          description: Report submitted
+
+  /testimonials:
+    get:
+      operationId: listTestimonials
+      tags: [cars]
+      summary: Get customer testimonials
+      responses:
+        "200":
+          description: Testimonials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Testimonial"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +612,632 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    CarCard:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        price:
+          type: number
+        kmDriven:
+          type: integer
+        fuelType:
+          type: string
+        transmission:
+          type: string
+        bodyType:
+          type: string
+        city:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        inspectionScore:
+          type: number
+        isCertified:
+          type: boolean
+        emiStartsAt:
+          type: number
+        ownership:
+          type: integer
+        status:
+          type: string
+        isFavorited:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, title, brand, model, year, price, kmDriven, fuelType, transmission, city, images, isCertified, emiStartsAt, ownership, status]
+
+    CarDetail:
+      allOf:
+        - $ref: "#/components/schemas/CarCard"
+        - type: object
+          properties:
+            description:
+              type: string
+            color:
+              type: string
+            engineCC:
+              type: integer
+            maxPower:
+              type: string
+            maxTorque:
+              type: string
+            mileage:
+              type: string
+            seatingCapacity:
+              type: integer
+            registrationYear:
+              type: integer
+            insuranceValid:
+              type: boolean
+            insuranceExpiry:
+              type: string
+            previousOwners:
+              type: integer
+            features:
+              type: array
+              items:
+                type: string
+            inspectionReport:
+              $ref: "#/components/schemas/InspectionReport"
+            ownershipHistory:
+              type: array
+              items:
+                $ref: "#/components/schemas/OwnershipRecord"
+
+    CarListResponse:
+      type: object
+      properties:
+        cars:
+          type: array
+          items:
+            $ref: "#/components/schemas/CarCard"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [cars, total, page, totalPages]
+
+    BrandSummary:
+      type: object
+      properties:
+        brand:
+          type: string
+        count:
+          type: integer
+        logoUrl:
+          type: string
+      required: [brand, count]
+
+    MarketplaceStats:
+      type: object
+      properties:
+        totalCars:
+          type: integer
+        totalBrands:
+          type: integer
+        totalCities:
+          type: integer
+        totalCustomers:
+          type: integer
+        carsInspectedToday:
+          type: integer
+        avgInspectionScore:
+          type: number
+        carsWithWarranty:
+          type: integer
+      required: [totalCars, totalBrands, totalCities, totalCustomers]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [buyer, seller, admin, inspector, delivery]
+        avatarUrl:
+          type: string
+        isVerified:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, name, email, role, isVerified]
+
+    UserListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [users, total, page, totalPages]
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+        message:
+          type: string
+      required: [user, token]
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        phone:
+          type: string
+        password:
+          type: string
+      required: [password]
+
+    RegisterBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [buyer, seller]
+      required: [name, phone, password, role]
+
+    VerifyOtpBody:
+      type: object
+      properties:
+        phone:
+          type: string
+        otp:
+          type: string
+      required: [phone, otp]
+
+    FavoriteBody:
+      type: object
+      properties:
+        carId:
+          type: integer
+      required: [carId]
+
+    ValuateCarBody:
+      type: object
+      properties:
+        registrationNumber:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        kmDriven:
+          type: integer
+        fuelType:
+          type: string
+        transmission:
+          type: string
+        city:
+          type: string
+      required: [brand, model, year, kmDriven, fuelType, transmission, city]
+
+    ValuationResult:
+      type: object
+      properties:
+        estimatedMin:
+          type: number
+        estimatedMax:
+          type: number
+        estimatedValue:
+          type: number
+        confidence:
+          type: number
+        factors:
+          type: array
+          items:
+            type: string
+        marketTrend:
+          type: string
+          enum: [rising, stable, falling]
+      required: [estimatedMin, estimatedMax, estimatedValue, confidence, marketTrend]
+
+    CreateListingBody:
+      type: object
+      properties:
+        registrationNumber:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        kmDriven:
+          type: integer
+        fuelType:
+          type: string
+        transmission:
+          type: string
+        city:
+          type: string
+        askingPrice:
+          type: number
+        description:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        preferredPickupDate:
+          type: string
+      required: [brand, model, year, kmDriven, fuelType, transmission, city, askingPrice]
+
+    SellListing:
+      type: object
+      properties:
+        id:
+          type: integer
+        carId:
+          type: integer
+        status:
+          type: string
+          enum: [draft, valuation_pending, inspection_scheduled, offer_made, accepted, pickup_scheduled, completed, rejected]
+        askingPrice:
+          type: number
+        offeredPrice:
+          type: number
+        inspectionDate:
+          type: string
+        pickupDate:
+          type: string
+        car:
+          $ref: "#/components/schemas/CarCard"
+        createdAt:
+          type: string
+      required: [id, status, askingPrice, createdAt]
+
+    BookTestDriveBody:
+      type: object
+      properties:
+        carId:
+          type: integer
+        scheduledDate:
+          type: string
+        scheduledTime:
+          type: string
+        address:
+          type: string
+        notes:
+          type: string
+      required: [carId, scheduledDate, scheduledTime, address]
+
+    TestDrive:
+      type: object
+      properties:
+        id:
+          type: integer
+        carId:
+          type: integer
+        car:
+          $ref: "#/components/schemas/CarCard"
+        scheduledDate:
+          type: string
+        scheduledTime:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, completed, cancelled]
+        address:
+          type: string
+        notes:
+          type: string
+        createdAt:
+          type: string
+      required: [id, carId, scheduledDate, scheduledTime, status, address]
+
+    EmiCalculateBody:
+      type: object
+      properties:
+        carPrice:
+          type: number
+        downPayment:
+          type: number
+        tenure:
+          type: integer
+        interestRate:
+          type: number
+      required: [carPrice, downPayment, tenure, interestRate]
+
+    EmiResult:
+      type: object
+      properties:
+        monthlyEmi:
+          type: number
+        totalAmount:
+          type: number
+        totalInterest:
+          type: number
+        loanAmount:
+          type: number
+        tenure:
+          type: integer
+        interestRate:
+          type: number
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmiScheduleItem"
+      required: [monthlyEmi, totalAmount, totalInterest, loanAmount, tenure, interestRate]
+
+    EmiScheduleItem:
+      type: object
+      properties:
+        month:
+          type: integer
+        emi:
+          type: number
+        principal:
+          type: number
+        interest:
+          type: number
+        balance:
+          type: number
+      required: [month, emi, principal, interest, balance]
+
+    FinancingOffer:
+      type: object
+      properties:
+        id:
+          type: integer
+        bankName:
+          type: string
+        logoUrl:
+          type: string
+        interestRate:
+          type: number
+        maxTenure:
+          type: integer
+        maxLoanAmount:
+          type: number
+        processingFee:
+          type: number
+        features:
+          type: array
+          items:
+            type: string
+      required: [id, bankName, interestRate, maxTenure, maxLoanAmount]
+
+    BuyerDashboardSummary:
+      type: object
+      properties:
+        savedCarsCount:
+          type: integer
+        activeOrdersCount:
+          type: integer
+        testDrivesCount:
+          type: integer
+        recentlyViewedCount:
+          type: integer
+        recentTestDrives:
+          type: array
+          items:
+            $ref: "#/components/schemas/TestDrive"
+        recentFavorites:
+          type: array
+          items:
+            $ref: "#/components/schemas/CarCard"
+      required: [savedCarsCount, activeOrdersCount, testDrivesCount, recentlyViewedCount]
+
+    SellerDashboardSummary:
+      type: object
+      properties:
+        listedCarsCount:
+          type: integer
+        pendingOffersCount:
+          type: integer
+        totalEarnings:
+          type: number
+        activeListings:
+          type: array
+          items:
+            $ref: "#/components/schemas/SellListing"
+      required: [listedCarsCount, pendingOffersCount, totalEarnings]
+
+    AdminStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalCars:
+          type: integer
+        totalRevenue:
+          type: number
+        pendingApprovals:
+          type: integer
+        carsListedToday:
+          type: integer
+        soldThisMonth:
+          type: integer
+        revenueThisMonth:
+          type: number
+        revenueByMonth:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyRevenue"
+        carsByBrand:
+          type: array
+          items:
+            $ref: "#/components/schemas/BrandSummary"
+        carsByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+      required: [totalUsers, totalCars, totalRevenue, pendingApprovals, carsListedToday, soldThisMonth]
+
+    MonthlyRevenue:
+      type: object
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+        carsold:
+          type: integer
+      required: [month, revenue, carsold]
+
+    StatusCount:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+      required: [status, count]
+
+    InspectionReport:
+      type: object
+      properties:
+        id:
+          type: integer
+        overallScore:
+          type: number
+        totalPoints:
+          type: integer
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/InspectionSection"
+        inspectedAt:
+          type: string
+        inspectorName:
+          type: string
+      required: [overallScore, totalPoints, sections, inspectedAt]
+
+    InspectionSection:
+      type: object
+      properties:
+        name:
+          type: string
+        score:
+          type: number
+        maxScore:
+          type: number
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InspectionItem"
+      required: [name, score, maxScore, items]
+
+    InspectionItem:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [good, fair, poor, na]
+        notes:
+          type: string
+      required: [name, status]
+
+    OwnershipRecord:
+      type: object
+      properties:
+        ownerNumber:
+          type: integer
+        fromYear:
+          type: integer
+        toYear:
+          type: integer
+        city:
+          type: string
+      required: [ownerNumber, fromYear]
+
+    Inspection:
+      type: object
+      properties:
+        id:
+          type: integer
+        carId:
+          type: integer
+        car:
+          $ref: "#/components/schemas/CarCard"
+        scheduledDate:
+          type: string
+        status:
+          type: string
+          enum: [scheduled, in_progress, completed]
+        address:
+          type: string
+        inspectorId:
+          type: integer
+        report:
+          $ref: "#/components/schemas/InspectionReport"
+      required: [id, carId, scheduledDate, status, address]
+
+    InspectionReportBody:
+      type: object
+      properties:
+        overallScore:
+          type: number
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/InspectionSection"
+        notes:
+          type: string
+      required: [overallScore, sections]
+
+    Testimonial:
+      type: object
+      properties:
+        id:
+          type: integer
+        customerName:
+          type: string
+        avatarUrl:
+          type: string
+        city:
+          type: string
+        rating:
+          type: number
+        review:
+          type: string
+        carPurchased:
+          type: string
+        createdAt:
+          type: string
+      required: [id, customerName, city, rating, review, carPurchased]

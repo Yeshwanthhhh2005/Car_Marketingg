@@ -1,0 +1,434 @@
+Build a complete production-level frontend for a premium AI-powered used car buying & selling platform inspired by Spinny. The platform must look modern, luxurious, trustworthy, scalable, and globally deployable.
+
+Tech Stack:
+- React.js + Next.js
+- TailwindCSS
+- TypeScript
+- Framer Motion
+- ShadCN UI
+- React Query / TanStack Query
+- Zustand or Redux Toolkit
+- Axios
+- React Hook Form + Zod
+- Recharts
+- Mapbox or Google Maps integration
+- Fully responsive mobile-first architecture
+
+The UI/UX should feel like:
+- Spinny + Tesla + Airbnb + Stripe-level polish
+- Smooth animations
+- Premium typography
+- Soft shadows
+- Large clean cards
+- Modern gradients
+- Trust-focused design
+- Ultra-fast navigation
+- Enterprise-grade SaaS architecture
+
+Brand Personality:
+- Premium
+- Intelligent
+- Trustworthy
+- Minimal
+- Futuristic
+- High-conversion
+- Luxury automotive commerce
+
+Primary Colors:
+- White
+- Matte Black
+- Deep Blue
+- Soft Gray
+- Minimal premium gradients
+
+========================================================
+GLOBAL FRONTEND REQUIREMENTS
+========================================================
+
+Build the entire frontend architecture including:
+
+- Folder structure
+- Routing architecture
+- Component architecture
+- State management
+- API service layer
+- Authentication flows
+- Responsive design system
+- Skeleton loaders
+- Error boundaries
+- Toast notification system
+- Form validations
+- Lazy loading
+- Code splitting
+- SEO optimization
+- Accessibility
+- Dark/light mode
+- Animation system
+- Reusable UI component library
+
+The frontend should support:
+- Buyers
+- Sellers
+- Admins
+- Inspection Teams
+- Delivery Teams
+- Financing Partners
+
+========================================================
+MAIN WEBSITE PAGES
+========================================================
+
+1. LANDING PAGE
+Create a stunning homepage with:
+
+Hero Section:
+- Massive premium hero banner
+- Search used cars
+- Buy / Sell CTA
+- Animated luxury car visuals
+- Trust indicators
+- EMI calculator quick access
+
+Sections:
+- Featured Cars
+- Browse by Brand
+- Browse by Budget
+- Browse by Body Type
+- Why Choose Us
+- 200-point inspection section
+- Warranty section
+- Financing section
+- Customer testimonials
+- FAQ
+- App download section
+- Footer
+
+Include:
+- Smooth parallax effects
+- Animated counters
+- Hover interactions
+- Motion transitions
+
+========================================================
+2. USED CARS LISTING PAGE
+========================================================
+
+Build a powerful marketplace listing page.
+
+Features:
+- Grid/List toggle
+- Advanced filtering sidebar
+- Sticky filters
+- Infinite scrolling
+- Sorting system
+- Saved cars
+- Compare cars
+- Search suggestions
+- Smart recommendations
+
+Filters:
+- Brand
+- Model
+- Price range
+- Fuel type
+- Transmission
+- Ownership
+- KM driven
+- Year
+- City
+- Body type
+- EMI range
+
+Car cards must include:
+- Premium image gallery
+- Favorite button
+- EMI info
+- Certification badge
+- Inspection score
+- Fuel/transmission details
+- Price breakdown
+- Hover animations
+
+========================================================
+3. CAR DETAILS PAGE
+========================================================
+
+Build a highly advanced car details page.
+
+Sections:
+- 360° car viewer
+- Image gallery
+- Vehicle overview
+- Inspection report
+- Features/specifications
+- Ownership history
+- Insurance details
+- EMI calculator
+- Loan offers
+- Similar cars
+- Schedule test drive
+- Buy now flow
+- Reserve car flow
+
+Advanced Features:
+- Sticky purchase sidebar
+- Expandable inspection sections
+- Animated tabs
+- Real-time financing estimate
+- Interactive damage visualization
+- Car condition scoring UI
+
+========================================================
+4. SELL CAR FLOW
+========================================================
+
+Create a multi-step seller workflow.
+
+Steps:
+1. Enter car number
+2. Fetch car details
+3. Upload images
+4. AI valuation estimate
+5. Schedule inspection
+6. Final quote
+7. Pickup scheduling
+8. Payment confirmation
+
+Features:
+- Progress stepper
+- Drag/drop uploads
+- Real-time valuation animations
+- Inspection booking calendar
+- Address selection map
+- Status tracking
+
+========================================================
+5. AUTHENTICATION SYSTEM
+========================================================
+
+Build:
+- Login
+- Signup
+- OTP verification
+- Social auth
+- Forgot password
+- Multi-role authentication
+
+Include:
+- Secure forms
+- Beautiful auth UI
+- Motion transitions
+- Session persistence
+
+========================================================
+6. USER DASHBOARD
+========================================================
+
+Buyer Dashboard:
+- Saved cars
+- Orders
+- Test drives
+- Financing
+- Warranty status
+- Documents
+- Notifications
+
+Seller Dashboard:
+- Listed cars
+- Valuation requests
+- Inspection status
+- Offers received
+- Pickup tracking
+- Payment tracking
+
+========================================================
+7. ADMIN PANEL
+========================================================
+
+Create a complete enterprise admin dashboard.
+
+Modules:
+- User management
+- Car inventory
+- Inspection approvals
+- Financing management
+- Delivery management
+- Analytics dashboard
+- Revenue analytics
+- Seller approvals
+- Content management
+
+Dashboard Features:
+- Charts
+- KPI cards
+- Real-time activity
+- Tables
+- Filters
+- Search
+- Export systems
+
+========================================================
+8. INSPECTION TEAM PORTAL
+========================================================
+
+Features:
+- Assigned inspections
+- Inspection checklist
+- Upload photos/videos
+- Damage marking UI
+- Car grading system
+- Live report submission
+
+========================================================
+9. DELIVERY MANAGEMENT PANEL
+========================================================
+
+Features:
+- Delivery tracking
+- Route optimization UI
+- Status updates
+- Delivery scheduling
+- Driver assignment
+
+========================================================
+10. FINANCING & EMI SYSTEM
+========================================================
+
+Pages:
+- Loan application
+- EMI calculator
+- Approval tracking
+- Financing offers
+- Document upload
+
+========================================================
+11. CUSTOMER SUPPORT SYSTEM
+========================================================
+
+Features:
+- AI chatbot widget
+- Live chat UI
+- Ticketing system
+- Call scheduling
+- Help center
+
+========================================================
+12. MOBILE EXPERIENCE
+========================================================
+
+Frontend must be:
+- Fully responsive
+- App-like mobile UX
+- Bottom navigation
+- Swipe gestures
+- Mobile optimized filters
+- Mobile animations
+- Fast-loading
+
+========================================================
+13. ADVANCED UI SYSTEMS
+========================================================
+
+Implement:
+- Skeleton loaders
+- Global search modal
+- Notification center
+- Real-time updates
+- Toast system
+- Modal system
+- Multi-image upload
+- Interactive charts
+- Smart recommendations carousel
+- Virtualized rendering
+- Performance optimization
+
+========================================================
+14. AI FEATURES UI
+========================================================
+
+Create frontend interfaces for:
+- AI car valuation
+- AI fraud detection alerts
+- AI recommendation engine
+- AI pricing trends
+- AI buying assistant
+
+========================================================
+15. TRUST & CONVERSION FEATURES
+========================================================
+
+Include:
+- Trust badges
+- Warranty banners
+- Verified seller indicators
+- Inspection certificates
+- Return policy cards
+- Financing trust indicators
+- Real customer reviews
+- Delivery assurance UI
+
+========================================================
+16. ANIMATION REQUIREMENTS
+========================================================
+
+Use Framer Motion heavily for:
+- Page transitions
+- Card hover effects
+- Scroll animations
+- Loading animations
+- Modal transitions
+- Floating UI interactions
+- Dashboard animations
+
+Animations must feel:
+- Smooth
+- Premium
+- Elegant
+- Not excessive
+
+========================================================
+17. PERFORMANCE REQUIREMENTS
+========================================================
+
+Frontend must support:
+- Lazy loading
+- Route splitting
+- Image optimization
+- CDN-ready assets
+- SEO optimization
+- Fast initial load
+- Virtual scrolling
+
+========================================================
+18. CODE QUALITY
+========================================================
+
+Generate:
+- Production-grade clean architecture
+- Reusable components
+- Strong TypeScript typing
+- Modular scalable structure
+- Enterprise naming conventions
+- Professional comments
+- Scalable API abstraction
+
+========================================================
+19. FINAL EXPECTATION
+========================================================
+
+This frontend should feel like:
+- A unicorn startup product
+- Enterprise-grade automotive commerce platform
+- Investor-ready
+- Globally scalable
+- Worth millions in product quality
+
+Generate:
+- Full frontend architecture
+- All pages
+- Components
+- State management
+- Routing
+- Responsive UI
+- Enterprise folder structure
+- Production-ready implementation
