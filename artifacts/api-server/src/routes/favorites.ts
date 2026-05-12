@@ -1,74 +1,59 @@
-import { Router, type IRouter } from "express";
+import { Hono } from "hono";
 import { eq, and } from "drizzle-orm";
 import { db, favoritesTable, carsTable } from "@workspace/db";
 import { AddFavoriteBody, RemoveFavoriteParams } from "@workspace/api-zod";
+import { requireAuth, type AuthVariables } from "../middlewares/auth";
+import { buildCarCard } from "../lib/helpers";
 
-const router: IRouter = Router();
+const router = new Hono<{ Variables: AuthVariables }>();
 
-const MOCK_USER_ID = 1;
+router.use("*", requireAuth);
 
-function buildCarCard(car: typeof carsTable.$inferSelect, isFavorited = true) {
-  return {
-    id: car.id,
-    title: car.title,
-    brand: car.brand,
-    model: car.model,
-    year: car.year,
-    price: car.price,
-    kmDriven: car.kmDriven,
-    fuelType: car.fuelType,
-    transmission: car.transmission,
-    bodyType: car.bodyType,
-    city: car.city,
-    images: car.images ?? [],
-    inspectionScore: car.inspectionScore ?? 0,
-    isCertified: car.isCertified,
-    emiStartsAt: car.emiStartsAt ?? 0,
-    ownership: car.ownership,
-    status: car.status,
-    isFavorited,
-    createdAt: car.createdAt?.toISOString(),
-  };
-}
+router.get("/favorites", async (c) => {
+  const userId = c.get("userId");
 
-router.get("/favorites", async (_req, res): Promise<void> => {
-  const favs = await db.select({ car: carsTable })
+  const favs = await db
+    .select({ car: carsTable })
     .from(favoritesTable)
     .innerJoin(carsTable, eq(favoritesTable.carId, carsTable.id))
-    .where(eq(favoritesTable.userId, MOCK_USER_ID));
+    .where(eq(favoritesTable.userId, userId));
 
-  res.json(favs.map(f => buildCarCard(f.car, true)));
+  return c.json(favs.map((f) => buildCarCard(f.car, true)));
 });
 
-router.post("/favorites", async (req, res): Promise<void> => {
-  const parsed = AddFavoriteBody.safeParse(req.body);
+router.post("/favorites", async (c) => {
+  const userId = c.get("userId");
+  const body = await c.req.json().catch(() => null);
+  const parsed = AddFavoriteBody.safeParse(body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
+    return c.json({ error: parsed.error.message }, 400);
   }
 
-  const existing = await db.select().from(favoritesTable)
-    .where(and(eq(favoritesTable.userId, MOCK_USER_ID), eq(favoritesTable.carId, parsed.data.carId)))
+  const existing = await db
+    .select()
+    .from(favoritesTable)
+    .where(and(eq(favoritesTable.userId, userId), eq(favoritesTable.carId, parsed.data.carId)))
     .limit(1);
 
   if (!existing[0]) {
-    await db.insert(favoritesTable).values({ userId: MOCK_USER_ID, carId: parsed.data.carId });
+    await db.insert(favoritesTable).values({ userId, carId: parsed.data.carId });
   }
 
-  res.status(201).json({ message: "Added to favorites" });
+  return c.json({ message: "Added to favorites" }, 201);
 });
 
-router.delete("/favorites/:carId", async (req, res): Promise<void> => {
-  const params = RemoveFavoriteParams.safeParse(req.params);
+router.delete("/favorites/:carId", async (c) => {
+  const userId = c.get("userId");
+  const params = RemoveFavoriteParams.safeParse({ carId: c.req.param("carId") });
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
+    return c.json({ error: params.error.message }, 400);
   }
 
-  await db.delete(favoritesTable)
-    .where(and(eq(favoritesTable.userId, MOCK_USER_ID), eq(favoritesTable.carId, params.data.carId)));
+  await db
+    .delete(favoritesTable)
+    .where(and(eq(favoritesTable.userId, userId), eq(favoritesTable.carId, params.data.carId)));
 
-  res.json({ message: "Removed from favorites" });
+  return c.json({ message: "Removed from favorites" });
 });
 
 export default router;

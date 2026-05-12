@@ -47,7 +47,12 @@ export default function Login() {
     login.mutate(
       { data: { email: data.email, password: data.password } },
       {
-        onSuccess: () => { toast({ title: "Welcome back!" }); setLocation("/dashboard"); },
+        onSuccess: (res) => {
+          localStorage.setItem("auth_token", res.token);
+          localStorage.setItem("auth_user", JSON.stringify(res.user));
+          toast({ title: "Welcome back!" });
+          setLocation(res.user.role === "seller" ? "/dashboard/seller" : "/dashboard");
+        },
         onError: () => toast({ title: "Login failed", variant: "destructive" }),
       }
     );
@@ -58,7 +63,12 @@ export default function Login() {
     register.mutate(
       { data: { name: data.name, phone: data.phone, email: data.email || undefined, password: data.password, role: data.role } },
       {
-        onSuccess: () => { toast({ title: "OTP sent to your phone!" }); setShowOtp(true); },
+        onSuccess: (res) => {
+          localStorage.setItem("auth_token", res.token);
+          localStorage.setItem("auth_user", JSON.stringify(res.user));
+          toast({ title: "OTP sent to your phone!" });
+          setShowOtp(true);
+        },
         onError: () => toast({ title: "Registration failed", variant: "destructive" }),
       }
     );
@@ -68,7 +78,12 @@ export default function Login() {
     verifyOtp.mutate(
       { data: { phone, otp: data.otp } },
       {
-        onSuccess: () => { toast({ title: "Account verified!" }); setLocation("/dashboard"); },
+        onSuccess: (res) => {
+          localStorage.setItem("auth_token", res.token);
+          localStorage.setItem("auth_user", JSON.stringify(res.user));
+          toast({ title: "Account verified!" });
+          setLocation(res.user.role === "seller" ? "/dashboard/seller" : "/dashboard");
+        },
         onError: () => toast({ title: "Invalid OTP", variant: "destructive" }),
       }
     );

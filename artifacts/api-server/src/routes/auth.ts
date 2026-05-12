@@ -1,9 +1,13 @@
-import { Router, type IRouter } from "express";
+import { Hono } from "hono";
 import { eq } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 import { db, usersTable } from "@workspace/db";
 import { LoginBody, RegisterBody, VerifyOtpBody } from "@workspace/api-zod";
+import { signToken, signRefreshToken, verifyRefreshToken } from "../lib/jwt";
+import { requireAuth, type AuthVariables } from "../middlewares/auth";
+import { generateOtp, storeOtp, sendOtp, verifyOtp as verifyStoredOtp } from "../lib/otp";
 
-const router: IRouter = Router();
+const router = new Hono<{ Variables: AuthVariables }>();
 
 function buildUser(user: typeof usersTable.$inferSelect) {
   return {
@@ -18,15 +22,55 @@ function buildUser(user: typeof usersTable.$inferSelect) {
   };
 }
 
-router.post("/auth/login", async (req, res): Promise<void> => {
-  const parsed = LoginBody.safeParse(req.body);
+router.post("/auth/register", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = RegisterBody.safeParse(body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
+    return c.json({ error: parsed.error.message }, 400);
   }
 
-  const { email, phone } = parsed.data;
-  let user;
+  const { name, email, phone, password, role } = parsed.data;
+
+  const existing = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.phone, phone))
+    .limit(1);
+
+  if (existing[0]) {
+    return c.json({ error: "User already exists with this phone number" }, 400);
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  const [user] = await db
+    .insert(usersTable)
+    .values({ name, email: email ?? null, phone, passwordHash, role, isVerified: false })
+    .returning();
+
+  const token = await signToken({ userId: user.id, role: user.role });
+  const refreshToken = await signRefreshToken({ userId: user.id });
+
+  const otp = generateOtp();
+  storeOtp(phone, otp);
+  await sendOtp(phone, otp).catch(() => {/* non-fatal in dev */});
+
+  return c.json(
+    { user: buildUser(user), token, refreshToken, message: "Registered. Please verify your OTP." },
+    201,
+  );
+});
+
+router.post("/auth/login", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = LoginBody.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.message }, 400);
+  }
+
+  const { email, phone, password } = parsed.data;
+
+  let user: typeof usersTable.$inferSelect | undefined;
 
   if (email) {
     const result = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
@@ -37,83 +81,103 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   }
 
   if (!user) {
-    const [created] = await db.insert(usersTable).values({
-      name: email?.split("@")[0] ?? phone ?? "User",
-      email: email ?? null,
-      phone: phone ?? null,
-      role: "buyer",
-      isVerified: true,
-    }).returning();
-    user = created;
+    return c.json({ error: "Invalid credentials" }, 401);
   }
 
-  res.json({ user: buildUser(user), token: `mock-token-${user.id}`, message: "Login successful" });
+  if (user.passwordHash) {
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) {
+      return c.json({ error: "Invalid credentials" }, 401);
+    }
+  }
+
+  const token = await signToken({ userId: user.id, role: user.role });
+  const refreshToken = await signRefreshToken({ userId: user.id });
+
+  return c.json({ user: buildUser(user), token, refreshToken, message: "Login successful" });
 });
 
-router.post("/auth/register", async (req, res): Promise<void> => {
-  const parsed = RegisterBody.safeParse(req.body);
+router.post("/auth/verify-otp", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = VerifyOtpBody.safeParse(body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
+    return c.json({ error: parsed.error.message }, 400);
   }
 
-  const existing = await db.select().from(usersTable).where(eq(usersTable.phone, parsed.data.phone)).limit(1);
-  if (existing[0]) {
-    res.status(400).json({ error: "User already exists with this phone number" });
-    return;
+  const { phone, otp } = parsed.data;
+
+  const result = verifyStoredOtp(phone, otp);
+  if (result !== "valid") {
+    const messages: Record<string, string> = {
+      invalid: "Invalid OTP",
+      expired: "OTP has expired. Please request a new one.",
+      too_many_attempts: "Too many failed attempts. Please request a new OTP.",
+    };
+    return c.json({ error: messages[result] ?? "Invalid OTP" }, 400);
   }
 
-  const [user] = await db.insert(usersTable).values({
-    name: parsed.data.name,
-    email: parsed.data.email ?? null,
-    phone: parsed.data.phone,
-    role: parsed.data.role,
-    isVerified: false,
-  }).returning();
-
-  res.status(201).json({ user: buildUser(user), token: `mock-token-${user.id}`, message: "Registration successful. Please verify your OTP." });
-});
-
-router.post("/auth/verify-otp", async (req, res): Promise<void> => {
-  const parsed = VerifyOtpBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
-  }
-
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.phone, parsed.data.phone)).limit(1);
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(1);
   if (!user) {
-    res.status(404).json({ error: "User not found" });
-    return;
+    return c.json({ error: "User not found" }, 404);
   }
 
   await db.update(usersTable).set({ isVerified: true }).where(eq(usersTable.id, user.id));
 
-  res.json({ user: buildUser({ ...user, isVerified: true }), token: `mock-token-${user.id}`, message: "OTP verified successfully" });
+  const token = await signToken({ userId: user.id, role: user.role });
+  const refreshToken = await signRefreshToken({ userId: user.id });
+
+  return c.json({
+    user: buildUser({ ...user, isVerified: true }),
+    token,
+    refreshToken,
+    message: "OTP verified successfully",
+  });
 });
 
-router.get("/auth/me", async (req, res): Promise<void> => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
+router.post("/auth/resend-otp", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const phone = body?.phone;
+  if (!phone) return c.json({ error: "phone is required" }, 400);
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(1);
+  if (!user) return c.json({ error: "User not found" }, 404);
+
+  const otp = generateOtp();
+  storeOtp(phone, otp);
+  await sendOtp(phone, otp);
+
+  return c.json({ message: "OTP sent" });
+});
+
+router.post("/auth/refresh", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  if (!body?.refreshToken) return c.json({ error: "refreshToken is required" }, 400);
+
+  let payload: { userId: number };
+  try {
+    payload = await verifyRefreshToken(body.refreshToken);
+  } catch {
+    return c.json({ error: "Invalid or expired refresh token" }, 401);
   }
 
-  const token = authHeader.replace("Bearer ", "");
-  const userId = parseInt(token.replace("mock-token-", ""), 10);
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, payload.userId)).limit(1);
+  if (!user) return c.json({ error: "User not found" }, 404);
 
-  if (isNaN(userId)) {
-    res.status(401).json({ error: "Invalid token" });
-    return;
-  }
+  const token = await signToken({ userId: user.id, role: user.role });
+  const refreshToken = await signRefreshToken({ userId: user.id });
+
+  return c.json({ token, refreshToken });
+});
+
+router.get("/auth/me", requireAuth, async (c) => {
+  const userId = c.get("userId");
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
   if (!user) {
-    res.status(401).json({ error: "User not found" });
-    return;
+    return c.json({ error: "User not found" }, 404);
   }
 
-  res.json(buildUser(user));
+  return c.json(buildUser(user));
 });
 
 export default router;

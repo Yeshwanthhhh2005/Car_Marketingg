@@ -512,8 +512,11 @@ paths:
           in: query
           schema:
             type: string
-            enum: [pending, approved, rejected, sold]
         - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
           in: query
           schema:
             type: integer
@@ -525,6 +528,44 @@ paths:
               schema:
                 $ref: "#/components/schemas/CarListResponse"
 
+  /admin/cars/{id}:
+    patch:
+      operationId: adminUpdateCar
+      tags: [admin]
+      summary: Admin - update car status, featured, certified
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateCarBody"
+      responses:
+        "200":
+          description: Updated car
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CarCard"
+    delete:
+      operationId: adminDeleteCar
+      tags: [admin]
+      summary: Admin - delete a car
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Car deleted
+
   /admin/users:
     get:
       operationId: adminListUsers
@@ -535,8 +576,11 @@ paths:
           in: query
           schema:
             type: string
-            enum: [buyer, seller, admin, inspector, delivery]
         - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
           in: query
           schema:
             type: integer
@@ -547,6 +591,251 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserListResponse"
+
+  /admin/users/{id}:
+    patch:
+      operationId: adminUpdateUser
+      tags: [admin]
+      summary: Admin - update user role or verification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateUserBody"
+      responses:
+        "200":
+          description: Updated user
+
+  /admin/sell-listings:
+    get:
+      operationId: adminListSellListings
+      tags: [admin]
+      summary: Admin - list all sell listings
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sell listings
+
+  /admin/sell-listings/{id}:
+    patch:
+      operationId: adminUpdateSellListing
+      tags: [admin]
+      summary: Admin - update sell listing status or offer price
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateSellListingBody"
+      responses:
+        "200":
+          description: Updated listing
+
+  /admin/inspections:
+    get:
+      operationId: adminListInspections
+      tags: [admin]
+      summary: Admin - list all inspections
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Inspections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Inspection"
+    post:
+      operationId: adminScheduleInspection
+      tags: [admin]
+      summary: Admin - schedule a new inspection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminScheduleInspectionBody"
+      responses:
+        "201":
+          description: Inspection created
+
+  /admin/inspections/{id}:
+    patch:
+      operationId: adminUpdateInspection
+      tags: [admin]
+      summary: Admin - update inspection status or assign inspector
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Updated inspection
+
+  /admin/settings:
+    get:
+      operationId: adminGetSettings
+      tags: [admin]
+      summary: Admin - get platform settings
+      responses:
+        "200":
+          description: Platform settings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlatformSetting"
+
+  /admin/settings/{key}:
+    patch:
+      operationId: adminUpdateSetting
+      tags: [admin]
+      summary: Admin - update a platform setting
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                value:
+                  type: string
+              required: [value]
+      responses:
+        "200":
+          description: Updated setting
+
+  /admin/audit-log:
+    get:
+      operationId: adminGetAuditLog
+      tags: [admin]
+      summary: Admin - get audit log of admin actions
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Audit log entries
+
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [auth]
+      summary: Refresh access token using refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+              required: [refreshToken]
+      responses:
+        "200":
+          description: New tokens
+
+  /auth/resend-otp:
+    post:
+      operationId: resendOtp
+      tags: [auth]
+      summary: Resend OTP to phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+              required: [phone]
+      responses:
+        "200":
+          description: OTP sent
+
+  /upload/image:
+    post:
+      operationId: uploadImage
+      tags: [upload]
+      summary: Upload an image (multipart/form-data)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                folder:
+                  type: string
+              required: [file]
+      responses:
+        "200":
+          description: Uploaded image URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                  publicId:
+                    type: string
 
   /inspections:
     get:
@@ -1220,6 +1509,70 @@ components:
         notes:
           type: string
       required: [overallScore, sections]
+
+    AdminUpdateCarBody:
+      type: object
+      properties:
+        status:
+          type: string
+        isFeatured:
+          type: boolean
+        isCertified:
+          type: boolean
+        inspectionScore:
+          type: number
+
+    AdminUpdateUserBody:
+      type: object
+      properties:
+        role:
+          type: string
+        isVerified:
+          type: boolean
+        avatarUrl:
+          type: string
+
+    AdminUpdateSellListingBody:
+      type: object
+      properties:
+        status:
+          type: string
+        offeredPrice:
+          type: number
+        inspectionDate:
+          type: string
+        pickupDate:
+          type: string
+
+    AdminScheduleInspectionBody:
+      type: object
+      properties:
+        carId:
+          type: integer
+        inspectorId:
+          type: integer
+        scheduledDate:
+          type: string
+        address:
+          type: string
+      required: [carId, scheduledDate, address]
+
+    PlatformSetting:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        value:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, key, value, label]
 
     Testimonial:
       type: object

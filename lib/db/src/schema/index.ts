@@ -5,3 +5,5 @@ export * from "./testdrives";
 export * from "./sellistings";
 export * from "./testimonials";
 export * from "./inspections";
+export * from "./settings";
+export * from "./auditlog";

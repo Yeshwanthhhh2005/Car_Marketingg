@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Hono } from "hono";
 import healthRouter from "./health";
 import carsRouter from "./cars";
 import authRouter from "./auth";
@@ -10,19 +10,21 @@ import dashboardRouter from "./dashboard";
 import adminRouter from "./admin";
 import inspectionsRouter from "./inspections";
 import testimonialsRouter from "./testimonials";
+import uploadRouter from "./upload";
 
-const router: IRouter = Router();
+const router = new Hono();
 
-router.use(healthRouter);
-router.use(carsRouter);
-router.use(authRouter);
-router.use(favoritesRouter);
-router.use(sellRouter);
-router.use(testdrivesRouter);
-router.use(financingRouter);
-router.use(dashboardRouter);
-router.use(adminRouter);
-router.use(inspectionsRouter);
-router.use(testimonialsRouter);
+router.route("/", healthRouter);
+router.route("/", carsRouter);
+router.route("/", authRouter);
+router.route("/", favoritesRouter);
+router.route("/", sellRouter);
+router.route("/", testdrivesRouter);
+router.route("/", financingRouter);
+router.route("/", dashboardRouter);
+router.route("/", adminRouter);
+router.route("/", inspectionsRouter);
+router.route("/", testimonialsRouter);
+router.route("/", uploadRouter);
 
 export default router;

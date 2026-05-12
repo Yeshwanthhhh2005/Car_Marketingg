@@ -1,43 +1,15 @@
-import { Router, type IRouter } from "express";
+import { Hono } from "hono";
 import { eq, and, gte, lte, like, sql, desc, asc } from "drizzle-orm";
-import { db, carsTable, favoritesTable } from "@workspace/db";
-import {
-  ListCarsQueryParams,
-  GetCarParams,
-  GetSimilarCarsParams,
-} from "@workspace/api-zod";
+import { db, carsTable, usersTable, inspectionsTable } from "@workspace/db";
+import { ListCarsQueryParams, GetCarParams, GetSimilarCarsParams } from "@workspace/api-zod";
+import { buildCarCard } from "../lib/helpers";
 
-const router: IRouter = Router();
+const router = new Hono();
 
-function buildCarCard(car: typeof carsTable.$inferSelect, isFavorited = false) {
-  return {
-    id: car.id,
-    title: car.title,
-    brand: car.brand,
-    model: car.model,
-    year: car.year,
-    price: car.price,
-    kmDriven: car.kmDriven,
-    fuelType: car.fuelType,
-    transmission: car.transmission,
-    bodyType: car.bodyType,
-    city: car.city,
-    images: car.images ?? [],
-    inspectionScore: car.inspectionScore ?? 0,
-    isCertified: car.isCertified,
-    emiStartsAt: car.emiStartsAt ?? 0,
-    ownership: car.ownership,
-    status: car.status,
-    isFavorited,
-    createdAt: car.createdAt?.toISOString(),
-  };
-}
-
-router.get("/cars", async (req, res): Promise<void> => {
-  const parsed = ListCarsQueryParams.safeParse(req.query);
+router.get("/cars", async (c) => {
+  const parsed = ListCarsQueryParams.safeParse(c.req.query());
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
+    return c.json({ error: parsed.error.message }, 400);
   }
 
   const q = parsed.data;
@@ -62,11 +34,11 @@ router.get("/cars", async (req, res): Promise<void> => {
 
   let orderBy;
   switch (q.sortBy) {
-    case "price_asc": orderBy = asc(carsTable.price); break;
+    case "price_asc":  orderBy = asc(carsTable.price); break;
     case "price_desc": orderBy = desc(carsTable.price); break;
-    case "year_desc": orderBy = desc(carsTable.year); break;
-    case "km_asc": orderBy = asc(carsTable.kmDriven); break;
-    default: orderBy = desc(carsTable.createdAt);
+    case "year_desc":  orderBy = desc(carsTable.year); break;
+    case "km_asc":     orderBy = asc(carsTable.kmDriven); break;
+    default:           orderBy = desc(carsTable.createdAt);
   }
 
   const [cars, countResult] = await Promise.all([
@@ -76,23 +48,26 @@ router.get("/cars", async (req, res): Promise<void> => {
 
   const total = countResult[0]?.count ?? 0;
 
-  res.json({
-    cars: cars.map(c => buildCarCard(c)),
+  return c.json({
+    cars: cars.map((car) => buildCarCard(car)),
     total,
     page,
     totalPages: Math.ceil(total / limit),
   });
 });
 
-router.get("/cars/featured", async (_req, res): Promise<void> => {
-  const cars = await db.select().from(carsTable)
+// Static sub-paths must be registered BEFORE /:id to avoid route shadowing
+router.get("/cars/featured", async (c) => {
+  const cars = await db
+    .select()
+    .from(carsTable)
     .where(and(eq(carsTable.isFeatured, true), eq(carsTable.status, "available")))
     .orderBy(desc(carsTable.createdAt))
     .limit(8);
-  res.json(cars.map(c => buildCarCard(c)));
+  return c.json(cars.map((car) => buildCarCard(car)));
 });
 
-router.get("/cars/brands", async (_req, res): Promise<void> => {
+router.get("/cars/brands", async (c) => {
   const result = await db
     .select({ brand: carsTable.brand, count: sql<number>`count(*)::int` })
     .from(carsTable)
@@ -100,75 +75,82 @@ router.get("/cars/brands", async (_req, res): Promise<void> => {
     .groupBy(carsTable.brand)
     .orderBy(desc(sql`count(*)`));
 
-  res.json(result.map(r => ({ brand: r.brand, count: r.count })));
+  return c.json(result.map((r) => ({ brand: r.brand, count: r.count })));
 });
 
-router.get("/cars/stats", async (_req, res): Promise<void> => {
-  const [totalCars, totalBrands, totalCities, certified] = await Promise.all([
+router.get("/cars/stats", async (c) => {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const [totalCars, totalBrands, totalCities, certified, totalCustomers, inspectedToday, avgScore] = await Promise.all([
     db.select({ count: sql<number>`count(*)::int` }).from(carsTable).where(eq(carsTable.status, "available")),
     db.select({ count: sql<number>`count(distinct brand)::int` }).from(carsTable),
     db.select({ count: sql<number>`count(distinct city)::int` }).from(carsTable),
     db.select({ count: sql<number>`count(*)::int` }).from(carsTable).where(eq(carsTable.isCertified, true)),
+    db.select({ count: sql<number>`count(*)::int` }).from(usersTable),
+    db.select({ count: sql<number>`count(*)::int` }).from(inspectionsTable).where(sql`created_at >= ${startOfToday.toISOString()}`),
+    db.select({ avg: sql<number>`round(avg(overall_score)::numeric, 1)` }).from(inspectionsTable).where(sql`overall_score is not null`),
   ]);
 
-  res.json({
+  return c.json({
     totalCars: totalCars[0]?.count ?? 0,
     totalBrands: totalBrands[0]?.count ?? 0,
     totalCities: totalCities[0]?.count ?? 0,
-    totalCustomers: 18500,
-    carsInspectedToday: 23,
-    avgInspectionScore: 87.4,
+    totalCustomers: totalCustomers[0]?.count ?? 0,
+    carsInspectedToday: inspectedToday[0]?.count ?? 0,
+    avgInspectionScore: avgScore[0]?.avg ?? 0,
     carsWithWarranty: certified[0]?.count ?? 0,
   });
 });
 
-router.get("/cars/trending", async (_req, res): Promise<void> => {
-  const cars = await db.select().from(carsTable)
+router.get("/cars/trending", async (c) => {
+  const cars = await db
+    .select()
+    .from(carsTable)
     .where(eq(carsTable.status, "available"))
     .orderBy(desc(carsTable.inspectionScore))
     .limit(6);
-  res.json(cars.map(c => buildCarCard(c)));
+  return c.json(cars.map((car) => buildCarCard(car)));
 });
 
-router.get("/cars/:id/similar", async (req, res): Promise<void> => {
-  const params = GetSimilarCarsParams.safeParse(req.params);
+router.get("/cars/:id/similar", async (c) => {
+  const params = GetSimilarCarsParams.safeParse({ id: c.req.param("id") });
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
+    return c.json({ error: params.error.message }, 400);
   }
 
-  const car = await db.select().from(carsTable).where(eq(carsTable.id, params.data.id)).limit(1);
-  if (!car[0]) {
-    res.status(404).json({ error: "Car not found" });
-    return;
+  const [car] = await db.select().from(carsTable).where(eq(carsTable.id, params.data.id)).limit(1);
+  if (!car) {
+    return c.json({ error: "Car not found" }, 404);
   }
 
-  const similar = await db.select().from(carsTable)
-    .where(and(
-      eq(carsTable.brand, car[0].brand),
-      eq(carsTable.status, "available"),
-      sql`id != ${params.data.id}`
-    ))
+  const similar = await db
+    .select()
+    .from(carsTable)
+    .where(
+      and(
+        eq(carsTable.brand, car.brand),
+        eq(carsTable.status, "available"),
+        sql`id != ${params.data.id}`,
+      ),
+    )
     .limit(6);
 
-  res.json(similar.map(c => buildCarCard(c)));
+  return c.json(similar.map((s) => buildCarCard(s)));
 });
 
-router.get("/cars/:id", async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const id = parseInt(raw, 10);
-  if (isNaN(id)) {
-    res.status(400).json({ error: "Invalid car ID" });
-    return;
+router.get("/cars/:id", async (c) => {
+  const params = GetCarParams.safeParse({ id: c.req.param("id") });
+  if (!params.success) {
+    return c.json({ error: "Invalid car ID" }, 400);
   }
 
-  const [car] = await db.select().from(carsTable).where(eq(carsTable.id, id));
+  const [car] = await db.select().from(carsTable).where(eq(carsTable.id, params.data.id));
   if (!car) {
-    res.status(404).json({ error: "Car not found" });
-    return;
+    return c.json({ error: "Car not found" }, 404);
   }
 
-  res.json({
+  return c.json({
     ...buildCarCard(car),
     description: car.description,
     color: car.color,
