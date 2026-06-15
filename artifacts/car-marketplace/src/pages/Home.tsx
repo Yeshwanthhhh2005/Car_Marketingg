@@ -5,13 +5,16 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Search, Shield, Award, Zap, ChevronRight, Star, CheckCircle2, TrendingUp, Clock,
   HeartHandshake, Fuel, Gauge, MapPin, ArrowRight, Car, Wrench, FileText,
-  IndianRupee, Sparkles, BadgeCheck, Users, ShieldCheck,
+  IndianRupee, Sparkles, BadgeCheck, Users, ShieldCheck, Truck, Bus, CarFront,
+  Leaf, Battery, Cog, Settings, ShoppingBag, HandCoins, RotateCcw, Home as HomeIcon,
+  ArrowLeftRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BrandLogo } from "@/components/BrandLogo";
 
 function useCountUp(target: number, duration = 2000, start = false) {
   const [count, setCount] = useState(0);
@@ -88,6 +91,10 @@ function CarCard({ car }: { car: any }) {
             <MapPin className="w-3 h-3" />{car.city}
           </div>
         </div>
+        <div className="mt-3 pt-3 border-t flex items-center gap-1.5 text-[11px] text-emerald-700">
+          <RotateCcw className="w-3 h-3" />
+          <span className="font-medium">5-day money-back guarantee</span>
+        </div>
       </div>
     </div>
   );
@@ -135,18 +142,22 @@ function GridCarCard({ car }: { car: any }) {
           </div>
           <Badge variant="secondary" className="text-xs capitalize">{car.transmission}</Badge>
         </div>
+        <div className="mt-3 pt-3 border-t flex items-center gap-1.5 text-[11px] text-emerald-700">
+          <RotateCcw className="w-3 h-3" />
+          <span className="font-medium">5-day money-back guarantee</span>
+        </div>
       </div>
     </div>
   );
 }
 
 const BODY_TYPES = [
-  { label: "SUV", icon: "🚙", count: "1,234" },
-  { label: "Sedan", icon: "🚗", count: "987" },
-  { label: "Hatchback", icon: "🚘", count: "654" },
-  { label: "Pickup", icon: "🛻", count: "234" },
-  { label: "Van", icon: "🚐", count: "123" },
-  { label: "Convertible", icon: "🏎️", count: "89" },
+  { label: "SUV", Icon: Car, count: "1,234" },
+  { label: "Sedan", Icon: CarFront, count: "987" },
+  { label: "Hatchback", Icon: Car, count: "654" },
+  { label: "Pickup", Icon: Truck, count: "234" },
+  { label: "Van", Icon: Bus, count: "123" },
+  { label: "Convertible", Icon: CarFront, count: "89" },
 ];
 
 const BUDGET_RANGES = [
@@ -220,7 +231,14 @@ const EXPLORE_TABS = [
 
 type ExploreKey = typeof EXPLORE_TABS[number]["key"];
 
-const EXPLORE_OPTIONS: Record<ExploreKey, { label: string; href: string; emoji?: string }[]> = {
+type ExploreOption = {
+  label: string;
+  href: string;
+  Icon?: React.ComponentType<{ className?: string }>;
+  logo?: string;
+};
+
+const EXPLORE_OPTIONS: Record<ExploreKey, ExploreOption[]> = {
   price: [
     { label: "Under ₹3L",    href: "/cars?maxPrice=300000" },
     { label: "₹3L – ₹5L",   href: "/cars?minPrice=300000&maxPrice=500000" },
@@ -230,18 +248,18 @@ const EXPLORE_OPTIONS: Record<ExploreKey, { label: string; href: string; emoji?:
     { label: "Above ₹40L",   href: "/cars?minPrice=4000000" },
   ],
   brand: [
-    { label: "Maruti Suzuki",  href: "/cars?brand=Maruti+Suzuki",  emoji: "🚗" },
-    { label: "Hyundai",        href: "/cars?brand=Hyundai",         emoji: "🟢" },
-    { label: "Tata",           href: "/cars?brand=Tata",            emoji: "🟠" },
-    { label: "Honda",          href: "/cars?brand=Honda",           emoji: "🔴" },
-    { label: "Toyota",         href: "/cars?brand=Toyota",          emoji: "🔵" },
-    { label: "BMW",            href: "/cars?brand=BMW",             emoji: "🔵" },
-    { label: "Mahindra",       href: "/cars?brand=Mahindra",        emoji: "🟤" },
-    { label: "Kia",            href: "/cars?brand=Kia",             emoji: "⚫" },
-    { label: "Volkswagen",     href: "/cars?brand=Volkswagen",      emoji: "🟣" },
-    { label: "Audi",           href: "/cars?brand=Audi",            emoji: "🔴" },
-    { label: "Mercedes-Benz",  href: "/cars?brand=Mercedes-Benz",   emoji: "⭐" },
-    { label: "Jeep",           href: "/cars?brand=Jeep",            emoji: "🟢" },
+    { label: "Maruti Suzuki",  href: "/cars?brand=Maruti+Suzuki",   logo: "Maruti Suzuki" },
+    { label: "Hyundai",        href: "/cars?brand=Hyundai",         logo: "Hyundai" },
+    { label: "Tata",           href: "/cars?brand=Tata",            logo: "Tata" },
+    { label: "Honda",          href: "/cars?brand=Honda",           logo: "Honda" },
+    { label: "Toyota",         href: "/cars?brand=Toyota",          logo: "Toyota" },
+    { label: "BMW",            href: "/cars?brand=BMW",             logo: "BMW" },
+    { label: "Mahindra",       href: "/cars?brand=Mahindra",        logo: "Mahindra" },
+    { label: "Kia",            href: "/cars?brand=Kia",             logo: "Kia" },
+    { label: "Volkswagen",     href: "/cars?brand=Volkswagen",      logo: "Volkswagen" },
+    { label: "Audi",           href: "/cars?brand=Audi",            logo: "Audi" },
+    { label: "Mercedes-Benz",  href: "/cars?brand=Mercedes-Benz",   logo: "Mercedes-Benz" },
+    { label: "Jeep",           href: "/cars?brand=Jeep",            logo: "Jeep" },
   ],
   year: [
     { label: "2023",           href: "/cars?minYear=2023" },
@@ -252,11 +270,11 @@ const EXPLORE_OPTIONS: Record<ExploreKey, { label: string; href: string; emoji?:
     { label: "2018 & older",   href: "/cars?maxYear=2018" },
   ],
   fuel: [
-    { label: "Petrol",  href: "/cars?fuelType=petrol",   emoji: "⛽" },
-    { label: "Diesel",  href: "/cars?fuelType=diesel",   emoji: "🛢️" },
-    { label: "Electric", href: "/cars?fuelType=electric", emoji: "⚡" },
-    { label: "CNG",     href: "/cars?fuelType=cng",      emoji: "🟢" },
-    { label: "Hybrid",  href: "/cars?fuelType=hybrid",   emoji: "🌿" },
+    { label: "Petrol",   href: "/cars?fuelType=petrol",   Icon: Fuel },
+    { label: "Diesel",   href: "/cars?fuelType=diesel",   Icon: Fuel },
+    { label: "Electric", href: "/cars?fuelType=electric", Icon: Battery },
+    { label: "CNG",      href: "/cars?fuelType=cng",      Icon: Fuel },
+    { label: "Hybrid",   href: "/cars?fuelType=hybrid",   Icon: Leaf },
   ],
   km: [
     { label: "Under 20,000 km",      href: "/cars?maxKm=20000" },
@@ -266,16 +284,16 @@ const EXPLORE_OPTIONS: Record<ExploreKey, { label: string; href: string; emoji?:
     { label: "Above 80,000 km",      href: "/cars?minKm=80000" },
   ],
   body: [
-    { label: "SUV",         href: "/cars?bodyType=suv",         emoji: "🚙" },
-    { label: "Sedan",       href: "/cars?bodyType=sedan",       emoji: "🚗" },
-    { label: "Hatchback",   href: "/cars?bodyType=hatchback",   emoji: "🚘" },
-    { label: "Pickup",      href: "/cars?bodyType=pickup",      emoji: "🛻" },
-    { label: "Convertible", href: "/cars?bodyType=convertible", emoji: "🏎️" },
-    { label: "Van / MPV",   href: "/cars?bodyType=van",         emoji: "🚐" },
+    { label: "SUV",         href: "/cars?bodyType=suv",         Icon: Car },
+    { label: "Sedan",       href: "/cars?bodyType=sedan",       Icon: CarFront },
+    { label: "Hatchback",   href: "/cars?bodyType=hatchback",   Icon: Car },
+    { label: "Pickup",      href: "/cars?bodyType=pickup",      Icon: Truck },
+    { label: "Convertible", href: "/cars?bodyType=convertible", Icon: CarFront },
+    { label: "Van / MPV",   href: "/cars?bodyType=van",         Icon: Bus },
   ],
   transmission: [
-    { label: "Automatic", href: "/cars?transmission=automatic", emoji: "⚙️" },
-    { label: "Manual",    href: "/cars?transmission=manual",    emoji: "🔧" },
+    { label: "Automatic", href: "/cars?transmission=automatic", Icon: Settings },
+    { label: "Manual",    href: "/cars?transmission=manual",    Icon: Cog },
   ],
 };
 
@@ -352,13 +370,23 @@ export default function Home() {
             {/* Hero tabs */}
             <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl overflow-hidden">
               <div className="flex border-b border-white/10">
-                {(["buy", "sell"] as const).map(tab => (
+                {(["buy", "sell"] as const).map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setHeroTab(tab)}
-                    className={`flex-1 py-3 text-sm font-semibold transition-colors ${heroTab === tab ? "bg-white/15 text-white" : "text-slate-400 hover:text-white"}`}
+                    className={`flex-1 py-3 text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 ${
+                      heroTab === tab ? "bg-white/15 text-white" : "text-slate-400 hover:text-white"
+                    }`}
                   >
-                    {tab === "buy" ? "🔍  Buy a Car" : "💰  Sell Your Car"}
+                    {tab === "buy" ? (
+                      <>
+                        <Search className="w-4 h-4" /> Buy a Car
+                      </>
+                    ) : (
+                      <>
+                        <IndianRupee className="w-4 h-4" /> Sell Your Car
+                      </>
+                    )}
                   </button>
                 ))}
               </div>
@@ -417,6 +445,31 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── PROMISE BELT ── */}
+      <section className="py-10 bg-gradient-to-b from-background to-muted/30 border-b">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6">
+            {[
+              { Icon: ShieldCheck, title: "200-Point Inspection", desc: "Every car. No exceptions." },
+              { Icon: RotateCcw,   title: "5-Day Money-Back",     desc: "No-questions return." },
+              { Icon: BadgeCheck,  title: "1-Year Warranty",      desc: "Engine & transmission." },
+              { Icon: FileText,    title: "Free RC Transfer",     desc: "We handle paperwork." },
+              { Icon: HomeIcon,    title: "Home Test Drive",      desc: "At your doorstep." },
+            ].map(({ Icon, title, desc }) => (
+              <div key={title} className="flex items-start gap-3 p-4 rounded-2xl bg-card border hover:border-primary/40 hover:shadow-sm transition-all">
+                <div className="w-10 h-10 flex-shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm leading-tight">{title}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">{desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── STATS STRIP ── */}
       <section ref={statsRef} className="py-12 bg-primary text-primary-foreground">
         <div className="container mx-auto px-4">
@@ -458,13 +511,14 @@ export default function Home() {
           </div>
           {/* Options chips */}
           <div className="flex flex-wrap gap-3">
-            {EXPLORE_OPTIONS[exploreTab].map(opt => (
+            {EXPLORE_OPTIONS[exploreTab].map((opt) => (
               <Link
                 key={opt.label}
                 href={opt.href}
-                className="flex items-center gap-2 px-4 py-2.5 bg-muted/50 hover:bg-primary/10 hover:text-primary hover:border-primary border rounded-xl text-sm font-medium transition-all group"
+                className="flex items-center gap-2 px-4 py-2.5 bg-card hover:bg-primary/5 hover:text-primary hover:border-primary border rounded-xl text-sm font-medium transition-all group shadow-sm"
               >
-                {opt.emoji && <span className="text-base leading-none">{opt.emoji}</span>}
+                {opt.logo && <BrandLogo brand={opt.logo} size={20} className="flex-shrink-0" />}
+                {opt.Icon && <opt.Icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />}
                 {opt.label}
                 <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity -ml-0.5" />
               </Link>
@@ -560,17 +614,19 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
             {loadingBrands
-              ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)
+              ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)
               : brands?.slice(0, 8).map(({ brand, count }) => (
                   <Link
                     key={brand}
                     href={`/cars?brand=${encodeURIComponent(brand)}`}
-                    className="flex flex-col items-center gap-2 p-4 bg-card border rounded-xl hover:border-primary hover:shadow-md transition-all group cursor-pointer"
+                    className="flex flex-col items-center justify-center gap-3 p-5 bg-card border rounded-2xl hover:border-primary hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 group cursor-pointer"
                     data-testid={`link-brand-${brand}`}
                   >
-                    <span className="text-2xl">{brand === "BMW" ? "🔵" : brand === "Mercedes-Benz" ? "⭐" : brand === "Audi" ? "🔴" : brand === "Tata" ? "🟠" : brand === "Hyundai" ? "🟢" : "🚗"}</span>
-                    <span className="text-xs font-medium text-center leading-tight">{brand}</span>
-                    <span className="text-xs text-muted-foreground">{count} cars</span>
+                    <BrandLogo brand={brand} size={48} className="group-hover:scale-105 transition-transform" />
+                    <div className="flex flex-col items-center gap-0.5">
+                      <span className="text-sm font-semibold text-center leading-tight">{brand}</span>
+                      <span className="text-xs text-muted-foreground">{count} {count === 1 ? "car" : "cars"}</span>
+                    </div>
                   </Link>
                 ))
             }

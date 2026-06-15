@@ -3,7 +3,7 @@ import { useListCars } from "@workspace/api-client-react";
 import { Link, useSearch, useLocation } from "wouter";
 import {
   Shield, Fuel, Gauge, MapPin, SlidersHorizontal, Grid3X3, List,
-  ChevronLeft, ChevronRight, X, Award, Users, ShieldCheck, Heart,
+  ChevronLeft, ChevronRight, X, Award, Users, ShieldCheck, Heart, RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -94,6 +94,10 @@ function CarCard({ car, view, wishlisted, onWishlist }: { car: any; view: "grid"
             </div>
             <Badge variant="outline" className="text-xs">{car.inspectionScore?.toFixed(0) ?? "—"}/100</Badge>
           </div>
+          <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-[11px] text-emerald-700">
+            <RotateCcw className="w-3 h-3" />
+            <span className="font-medium">5-day money-back guarantee</span>
+          </div>
         </div>
       </Link>
     );
@@ -134,6 +138,10 @@ function CarCard({ car, view, wishlisted, onWishlist }: { car: any; view: "grid"
             <p className="text-xs text-muted-foreground">EMI ₹{car.emiStartsAt?.toLocaleString()}/mo</p>
           </div>
           <Badge variant="secondary" className="text-xs capitalize">{car.transmission}</Badge>
+        </div>
+        <div className="mt-3 pt-3 border-t flex items-center gap-1.5 text-[11px] text-emerald-700">
+          <RotateCcw className="w-3 h-3" />
+          <span className="font-medium">5-day money-back guarantee</span>
         </div>
       </div>
     </Link>
@@ -335,7 +343,9 @@ export default function Cars() {
               </div>
             ) : filteredCars.length === 0 ? (
               <div className="text-center py-20">
-                <div className="text-5xl mb-4">🔍</div>
+                <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-muted flex items-center justify-center">
+                  <SlidersHorizontal className="w-8 h-8 text-muted-foreground" />
+                </div>
                 <h3 className="text-xl font-semibold mb-2">No cars found</h3>
                 <p className="text-muted-foreground mb-4">Try adjusting your filters</p>
                 <Button variant="outline" onClick={resetFilters}>Clear Filters</Button>

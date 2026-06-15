@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useValuateCar, useCreateSellListing } from "@workspace/api-client-react";
 import { useSearch } from "wouter";
+import { vahanApi } from "@/lib/api";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -40,13 +41,19 @@ const MANUAL_STEPS = [
   { id: 4, label: "Confirm" },
 ];
 
-function fakeLookup(reg: string) {
-  const db: Record<string, any> = {
-    "MH01AB1234": { brand: "Maruti Suzuki", model: "Swift", year: 2019, fuelType: "petrol", transmission: "manual" },
-    "KA05CD5678": { brand: "Hyundai", model: "Creta", year: 2021, fuelType: "Petrol", transmission: "Automatic" },
-    "DL01EF9999": { brand: "Tata", model: "Nexon EV", year: 2022, fuelType: "Electric", transmission: "Automatic" },
-  };
-  return db[reg.toUpperCase()] ?? null;
+async function lookupReg(reg: string) {
+  try {
+    const res = await vahanApi.rcLookup(reg);
+    return {
+      brand: res.data.brand ?? "",
+      model: res.data.model ?? "",
+      year: res.data.year ?? new Date().getFullYear() - 3,
+      fuelType: res.data.fuelType ?? "",
+      transmission: "", // Vahan doesn't expose transmission — user fills
+    };
+  } catch {
+    return null;
+  }
 }
 
 export default function Sell() {
@@ -73,23 +80,21 @@ export default function Sell() {
   const STEPS = useRegFlow ? REG_STEPS : MANUAL_STEPS;
   const activeStep = useRegFlow ? step : Math.max(step, 1);
 
-  const handleRegLookup = () => {
+  const handleRegLookup = async () => {
     const reg = regNumber.trim().toUpperCase();
     if (!reg) { setRegError("Please enter a registration number"); return; }
     setRegError("");
     setRegLooking(true);
-    setTimeout(() => {
-      const found = fakeLookup(reg);
-      setRegLooking(false);
-      if (found) {
-        setRegFound({ ...found, regNumber: reg });
-        form.reset({ brand: found.brand, model: found.model, year: found.year, fuelType: found.fuelType, transmission: found.transmission, city: "", kmDriven: 0, askingPrice: 0 });
-      } else {
-        setRegFound({ regNumber: reg });
-        toast({ title: "Registration not found", description: "Please fill in your car details manually." });
-      }
-      setStep(1);
-    }, 1200);
+    const found = await lookupReg(reg);
+    setRegLooking(false);
+    if (found && found.brand) {
+      setRegFound({ ...found, regNumber: reg });
+      form.reset({ brand: found.brand, model: found.model, year: found.year, fuelType: found.fuelType, transmission: found.transmission, city: "", kmDriven: 0, askingPrice: 0 });
+    } else {
+      setRegFound({ regNumber: reg });
+      toast({ title: "Registration not found", description: "Please fill in your car details manually." });
+    }
+    setStep(1);
   };
 
   const handleValuate = (data: z.infer<typeof carDetailsSchema>) => {
@@ -182,7 +187,7 @@ export default function Sell() {
               <div key={s.id} className="flex items-center gap-1 flex-shrink-0">
                 <div className={`flex items-center gap-1.5 ${activeStep >= s.id ? "text-primary" : "text-muted-foreground"}`}>
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 ${activeStep > s.id ? "bg-primary border-primary text-primary-foreground" : activeStep === s.id ? "border-primary text-primary" : "border-muted-foreground/30"}`}>
-                    {activeStep > s.id ? <CheckCircle2 className="w-3.5 h-3.5" /> : s.id === 0 ? "🔍" : s.id}
+                    {activeStep > s.id ? <CheckCircle2 className="w-3.5 h-3.5" /> : s.id === 0 ? <Search className="w-3.5 h-3.5" /> : s.id}
                   </div>
                   <span className="hidden sm:block text-xs font-medium">{s.label}</span>
                 </div>

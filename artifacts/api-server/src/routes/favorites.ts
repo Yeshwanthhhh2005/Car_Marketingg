@@ -7,7 +7,8 @@ import { buildCarCard } from "../lib/helpers";
 
 const router = new Hono<{ Variables: AuthVariables }>();
 
-router.use("*", requireAuth);
+router.use("/favorites", requireAuth);
+router.use("/favorites/*", requireAuth);
 
 router.get("/favorites", async (c) => {
   const userId = c.get("userId");

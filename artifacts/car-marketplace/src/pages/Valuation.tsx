@@ -1,65 +1,84 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { TrendingUp, TrendingDown, Minus, CheckCircle2, ArrowRight, IndianRupee, Car, RotateCcw } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, CheckCircle2, ArrowRight, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useValuateCar } from "@workspace/api-client-react";
+import { vahanApi } from "@/lib/api";
 
 const BRANDS = ["Maruti Suzuki","Hyundai","Tata","Honda","Toyota","BMW","Mercedes-Benz","Audi","Kia","Volkswagen","Jeep","Mahindra"];
 const FUEL_TYPES = ["Petrol","Diesel","Electric","CNG","Hybrid"];
 const TRANSMISSIONS = ["Manual","Automatic"];
 const CITIES = ["Bengaluru","Mumbai","Delhi NCR","Pune","Hyderabad","Chennai","Kolkata","Ahmedabad","Jaipur","Surat"];
 
-const FAKE_VAHAN: Record<string, { brand: string; model: string; year: number; fuelType: string; transmission: string }> = {
-  "MH01AB1234": { brand: "Hyundai", model: "Creta", year: 2021, fuelType: "Petrol", transmission: "Automatic" },
-  "KA05CD5678": { brand: "Maruti Suzuki", model: "Swift", year: 2020, fuelType: "Petrol", transmission: "Manual" },
-  "DL01EF9999": { brand: "Tata", model: "Nexon EV", year: 2022, fuelType: "Electric", transmission: "Automatic" },
-};
-
-function calcValuation(form: any) {
-  const basePrice: Record<string, number> = {
-    "Maruti Suzuki": 600000, "Hyundai": 900000, "Tata": 850000, "Honda": 950000,
-    "Toyota": 1100000, "BMW": 3500000, "Mercedes-Benz": 4000000, "Audi": 3200000,
-    "Kia": 1100000, "Volkswagen": 1000000, "Jeep": 2200000, "Mahindra": 1000000,
-  };
-  const base = basePrice[form.brand] ?? 800000;
-  const age = new Date().getFullYear() - Number(form.year);
-  const depreciation = Math.max(0.35, 1 - age * 0.12);
-  const kmFactor = Math.max(0.7, 1 - Number(form.km) / 300000);
-  const fuelBonus = form.fuelType === "Electric" ? 1.1 : form.fuelType === "Diesel" ? 1.05 : 1;
-  const value = Math.round(base * depreciation * kmFactor * fuelBonus);
-  return { value, min: Math.round(value * 0.92), max: Math.round(value * 1.08) };
+interface ValuationResult {
+  estimatedValue: number;
+  estimatedMin: number;
+  estimatedMax: number;
+  confidence: number;
+  factors: string[];
+  marketTrend: "rising" | "stable" | "falling";
 }
 
 export default function Valuation() {
   const [reg, setReg] = useState("");
-  const [lookupStatus, setLookupStatus] = useState<"idle" | "loading" | "found" | "not_found">("idle");
+  const [lookupStatus, setLookupStatus] = useState<"idle" | "loading" | "found" | "not_found" | "error">("idle");
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [form, setForm] = useState({ brand: "", model: "", year: "", km: "", fuelType: "", transmission: "", city: "" });
-  const [result, setResult] = useState<{ value: number; min: number; max: number } | null>(null);
-  const [trend] = useState<"rising" | "stable" | "falling">("rising");
+  const [result, setResult] = useState<ValuationResult | null>(null);
+  const valuate = useValuateCar();
 
-  const handleLookup = () => {
+  const handleLookup = async () => {
     const key = reg.replace(/\s/g, "").toUpperCase();
+    if (!key) return;
     setLookupStatus("loading");
-    setTimeout(() => {
-      const found = FAKE_VAHAN[key];
-      if (found) {
-        setForm(f => ({ ...f, brand: found.brand, model: found.model, year: String(found.year), fuelType: found.fuelType, transmission: found.transmission }));
-        setLookupStatus("found");
-      } else {
+    setLookupError(null);
+    try {
+      const { data } = await vahanApi.rcLookup(key);
+      setForm((f) => ({
+        ...f,
+        brand: data.brand ?? f.brand,
+        model: data.model ?? f.model,
+        year: data.year ? String(data.year) : f.year,
+        fuelType: data.fuelType ?? f.fuelType,
+      }));
+      setLookupStatus("found");
+    } catch (err) {
+      const msg = (err as Error).message ?? "";
+      if (msg.toLowerCase().includes("not found") || msg.toLowerCase().includes("fixture")) {
         setLookupStatus("not_found");
+      } else {
+        setLookupStatus("error");
+        setLookupError(msg || "Lookup failed. Please fill manually.");
       }
-    }, 1200);
+    }
   };
 
-  const handleValuate = (e: React.FormEvent) => {
+  const handleValuate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.brand || !form.year || !form.km) return;
-    setResult(calcValuation(form));
+    const res = (await valuate.mutateAsync({
+      data: {
+        brand: form.brand,
+        model: form.model || form.brand,
+        year: Number(form.year),
+        kmDriven: Number(form.km),
+        fuelType: (form.fuelType || "petrol").toLowerCase() as any,
+        transmission: (form.transmission || "manual").toLowerCase() as any,
+        city: form.city || "Bengaluru",
+      },
+    })) as unknown as ValuationResult;
+    setResult(res);
     window.scrollTo({ top: 600, behavior: "smooth" });
   };
 
-  const reset = () => { setResult(null); setReg(""); setForm({ brand: "", model: "", year: "", km: "", fuelType: "", transmission: "", city: "" }); setLookupStatus("idle"); };
+  const reset = () => {
+    setResult(null); setReg(""); setLookupError(null);
+    setForm({ brand: "", model: "", year: "", km: "", fuelType: "", transmission: "", city: "" });
+    setLookupStatus("idle");
+  };
 
+  const trend = result?.marketTrend ?? "stable";
   const TrendIcon = trend === "rising" ? TrendingUp : trend === "falling" ? TrendingDown : Minus;
   const trendColor = trend === "rising" ? "text-green-600" : trend === "falling" ? "text-red-500" : "text-yellow-600";
 
@@ -103,7 +122,10 @@ export default function Valuation() {
             </div>
           )}
           {lookupStatus === "not_found" && (
-            <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Reg not found. Please fill in details manually below.</p>
+            <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Reg not found in RTO records. Please fill in details manually below.</p>
+          )}
+          {lookupStatus === "error" && (
+            <p className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{lookupError}</p>
           )}
         </div>
 
@@ -153,7 +175,9 @@ export default function Valuation() {
                 </select>
               </div>
             </div>
-            <Button type="submit" className="w-full" size="lg">Get Free Valuation</Button>
+            <Button type="submit" className="w-full" size="lg" disabled={valuate.isPending}>
+              {valuate.isPending ? "Calculating..." : "Get Free Valuation"}
+            </Button>
           </form>
         )}
 
@@ -162,20 +186,23 @@ export default function Valuation() {
           <div className="space-y-5">
             <div className="bg-card border-2 border-primary/30 rounded-2xl p-6 text-center">
               <p className="text-sm text-muted-foreground mb-2">Estimated Market Value</p>
-              <div className="text-5xl font-bold text-primary mb-1">₹{(result.value / 100000).toFixed(1)}L</div>
-              <p className="text-sm text-muted-foreground mb-4">Range: ₹{(result.min / 100000).toFixed(1)}L – ₹{(result.max / 100000).toFixed(1)}L</p>
-              <div className={`inline-flex items-center gap-1.5 text-sm font-medium ${trendColor} bg-current/10 px-3 py-1.5 rounded-full`} style={{ backgroundColor: "currentColor" }}>
-                <span className={trendColor}><TrendIcon className="w-4 h-4 inline mr-1" />Market is {trend} in your city</span>
+              <div className="text-5xl font-bold text-primary mb-1">₹{(result.estimatedValue / 100000).toFixed(1)}L</div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Range: ₹{(result.estimatedMin / 100000).toFixed(1)}L – ₹{(result.estimatedMax / 100000).toFixed(1)}L
+                <span className="text-xs ml-2 px-2 py-0.5 bg-muted rounded-full">{Math.round(result.confidence * 100)}% confidence</span>
+              </p>
+              <div className={`inline-flex items-center gap-1.5 text-sm font-medium ${trendColor} px-3 py-1.5 rounded-full bg-muted`}>
+                <TrendIcon className="w-4 h-4" /> Market is {trend}
               </div>
             </div>
 
             <div className="bg-muted/30 border rounded-2xl p-5">
               <h3 className="font-semibold mb-3 text-sm">Factors considered</h3>
               <ul className="space-y-2">
-                {["Brand & model demand in {city}","Year of manufacture (depreciation)","Kilometres driven","Fuel type premium/discount","Transmission type","Current market supply"].map(f => (
-                  <li key={f} className="flex items-center gap-2 text-sm text-muted-foreground">
+                {result.factors.map((f, i) => (
+                  <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle2 className="w-3.5 h-3.5 text-primary flex-shrink-0" />
-                    {f.replace("{city}", form.city || "your city")}
+                    {f}
                   </li>
                 ))}
               </ul>

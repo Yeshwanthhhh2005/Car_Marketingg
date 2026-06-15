@@ -69,6 +69,7 @@ export function Footer() {
                 ["By Budget", "/cars?minPrice=0&maxPrice=500000"],
                 ["By Brand", "/cars"],
                 ["Certified Cars", "/cars?isCertified=true"],
+                ["Warranty Plans", "/warranty"],
                 ["How It Works", "/how-it-works"],
                 ["Car Hub Locations", "/locations"],
               ].map(([label, href]) => (

@@ -11,6 +11,9 @@ import adminRouter from "./admin";
 import inspectionsRouter from "./inspections";
 import testimonialsRouter from "./testimonials";
 import uploadRouter from "./upload";
+import paymentsRouter from "./payments";
+import vahanRouter from "./vahan";
+import kycRouter from "./kyc";
 
 const router = new Hono();
 
@@ -26,5 +29,8 @@ router.route("/", adminRouter);
 router.route("/", inspectionsRouter);
 router.route("/", testimonialsRouter);
 router.route("/", uploadRouter);
+router.route("/", paymentsRouter);
+router.route("/", vahanRouter);
+router.route("/", kycRouter);
 
 export default router;

@@ -59,3 +59,6 @@ jobs:
 
       - name: Typecheck api-server
         run: pnpm --filter @workspace/api-server run typecheck
+
+      - name: Test api-server
+        run: pnpm --filter @workspace/api-server run test

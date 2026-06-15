@@ -358,9 +358,20 @@ export async function customFetch<T = unknown>(
     }
   }
 
+  // CSRF: when running in a browser and the server set the ap_csrf cookie,
+  // echo it on mutating requests so the cookie-auth path validates.
+  if (typeof document !== "undefined" && method !== "GET" && method !== "HEAD" && !headers.has("x-csrf-token")) {
+    const m = document.cookie.match(/(?:^|; )ap_csrf=([^;]*)/);
+    if (m) headers.set("x-csrf-token", decodeURIComponent(m[1]));
+  }
+
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  // Always include credentials so httpOnly auth cookies flow with the request.
+  // No-op on React Native where it's the default; required on browsers.
+  const credentials = init.credentials ?? "include";
+
+  const response = await fetch(input, { ...init, method, headers, credentials });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);

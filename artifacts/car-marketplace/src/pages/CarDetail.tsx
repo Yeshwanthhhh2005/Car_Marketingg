@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useParams } from "wouter";
 import { useGetCar, getGetCarQueryKey, useGetSimilarCars, getGetSimilarCarsQueryKey, useBookTestDrive, useCalculateEmi, useListFinancingOffers } from "@workspace/api-client-react";
-import { Shield, Fuel, Gauge, MapPin, ChevronLeft, ChevronRight, CheckCircle2, Star, Calendar, Clock, ArrowRight, Zap } from "lucide-react";
+import {
+  Shield, Fuel, Gauge, MapPin, ChevronLeft, ChevronRight, CheckCircle2, Star,
+  Calendar, Clock, ArrowRight, Zap, RotateCcw, TrendingDown, BadgeCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,6 +59,75 @@ function EmiCalculator({ carPrice }: { carPrice: number }) {
           <Button variant="outline" className="w-full" size="sm">View Financing Offers</Button>
         </Link>
       </div>
+    </div>
+  );
+}
+
+// Assured Resale Value — guaranteed buyback at the end of a fixed ownership
+// window. Heuristic depreciation curve:
+//   • 6 months  → ~85% of purchase price
+//   • 12 months → ~78%
+//   • 18 months → ~70%
+// Linear interpolation between months; 10,000 km/yr included in the quote.
+function BuybackCalculator({ carPrice, year }: { carPrice: number; year: number }) {
+  const [months, setMonths] = useState(12);
+  const carAgeYears = new Date().getFullYear() - year;
+  // Cars older than 5 years aren't eligible.
+  const eligible = carAgeYears <= 5;
+
+  // Base retention curve from 85% (m=6) down to 70% (m=18).
+  const retention = 0.85 - ((months - 6) / 12) * 0.15;
+  // Older cars get a small additional discount.
+  const ageAdjusted = Math.max(0.55, retention - carAgeYears * 0.01);
+  const buybackPrice = Math.round(carPrice * ageAdjusted);
+  const youKeep = carPrice - buybackPrice;
+
+  return (
+    <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/40 dark:from-emerald-950/40 dark:to-emerald-900/20 border border-emerald-200/60 dark:border-emerald-900/40 rounded-2xl p-5">
+      <div className="flex items-center gap-2 mb-1">
+        <BadgeCheck className="w-4 h-4 text-emerald-600" />
+        <h3 className="font-semibold text-emerald-900 dark:text-emerald-100">Assured Buyback</h3>
+      </div>
+      <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80 mb-5">
+        Lock a guaranteed resale price now. Sell this car back to AutoPrime at the agreed value — no inspection surprises.
+      </p>
+
+      {!eligible ? (
+        <div className="text-sm text-emerald-900/80 dark:text-emerald-100/80 bg-white/60 dark:bg-emerald-950/40 rounded-xl p-4 border border-emerald-200/50">
+          <TrendingDown className="w-4 h-4 inline mr-1.5 -mt-0.5" />
+          Buyback program is available only on cars up to 5 years old. This vehicle is {carAgeYears} years old.
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <div>
+            <div className="flex justify-between text-sm mb-2 text-emerald-900 dark:text-emerald-100">
+              <span>Ownership period</span>
+              <span className="font-semibold">{months} months</span>
+            </div>
+            <Slider min={6} max={18} step={3} value={[months]} onValueChange={([v]) => setMonths(v)} data-testid="slider-buyback-months" />
+            <div className="flex justify-between text-[11px] text-emerald-700/70 dark:text-emerald-300/70 mt-1">
+              {[6, 9, 12, 15, 18].map((m) => <span key={m}>{m}m</span>)}
+            </div>
+          </div>
+
+          <div className="bg-white/70 dark:bg-emerald-950/40 border border-emerald-200/40 rounded-xl p-4">
+            <div className="flex items-baseline justify-between mb-1">
+              <span className="text-xs text-emerald-700/80 dark:text-emerald-300/80">Guaranteed buyback price</span>
+              <span className="text-xs text-emerald-700/80 dark:text-emerald-300/80">{Math.round(ageAdjusted * 100)}% retained</span>
+            </div>
+            <div className="text-2xl font-bold text-emerald-900 dark:text-emerald-100">
+              ₹{(buybackPrice / 100000).toFixed(2)}L
+            </div>
+            <div className="text-xs text-emerald-700/80 dark:text-emerald-300/80 mt-1">
+              You only pay ₹{(youKeep / 100000).toFixed(2)}L net for {months} months of ownership.
+            </div>
+          </div>
+
+          <div className="text-[11px] text-emerald-700/70 dark:text-emerald-300/70 leading-relaxed">
+            Includes up to {((months / 12) * 10000).toLocaleString()} km usage. Optional add-on at checkout — final price confirmed after a 5-min inspection at buyback.
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -371,6 +443,7 @@ export default function CarDetail() {
               </div>
 
               <EmiCalculator carPrice={car.price} />
+              <BuybackCalculator carPrice={car.price} year={car.year} />
             </div>
           </div>
         </div>

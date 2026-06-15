@@ -7,3 +7,7 @@ export * from "./testimonials";
 export * from "./inspections";
 export * from "./settings";
 export * from "./auditlog";
+export * from "./kyc";
+export * from "./payments";
+export * from "./financing";
+export * from "./vehicleLookups";

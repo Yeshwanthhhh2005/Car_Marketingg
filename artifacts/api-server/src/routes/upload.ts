@@ -3,7 +3,7 @@ import { requireAuth, type AuthVariables } from "../middlewares/auth";
 
 const router = new Hono<{ Variables: AuthVariables }>();
 
-router.use("*", requireAuth);
+router.use("/upload/*", requireAuth);
 
 const CLOUDINARY_CLOUD = process.env.CLOUDINARY_CLOUD_NAME;
 const CLOUDINARY_KEY = process.env.CLOUDINARY_API_KEY;

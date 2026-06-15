@@ -1,5 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { verifyToken } from "../lib/jwt";
+import { getAccessTokenFromRequest, verifyCsrf } from "../lib/auth-cookies";
 
 export type AuthVariables = {
   userId: number;
@@ -8,13 +9,16 @@ export type AuthVariables = {
 
 export const requireAuth = createMiddleware<{ Variables: AuthVariables }>(
   async (c, next) => {
-    const auth = c.req.header("Authorization");
-    if (!auth?.startsWith("Bearer ")) {
+    const token = getAccessTokenFromRequest(c);
+    if (!token) {
       return c.json({ error: "Unauthorized" }, 401);
     }
 
+    if (!verifyCsrf(c)) {
+      return c.json({ error: "Invalid CSRF token" }, 403);
+    }
+
     try {
-      const token = auth.slice(7);
       const payload = await verifyToken(token);
       c.set("userId", payload.userId);
       c.set("userRole", payload.role);

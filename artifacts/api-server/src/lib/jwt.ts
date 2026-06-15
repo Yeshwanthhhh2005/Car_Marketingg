@@ -1,12 +1,25 @@
 import { SignJWT, jwtVerify } from "jose";
 
-const secret = new TextEncoder().encode(
-  process.env.JWT_SECRET ?? "dev-secret-key-change-in-production",
-);
+const isProd = process.env.NODE_ENV === "production";
 
-const refreshSecret = new TextEncoder().encode(
-  process.env.JWT_REFRESH_SECRET ?? "dev-refresh-secret-change-in-production",
-);
+function loadSecret(envVar: string, devFallback: string): Uint8Array {
+  const raw = process.env[envVar];
+  if (!raw) {
+    if (isProd) {
+      throw new Error(
+        `${envVar} must be set in production. Run "pnpm --filter @workspace/api-server run rotate-secrets" to generate one.`,
+      );
+    }
+    return new TextEncoder().encode(devFallback);
+  }
+  if (raw.length < 32 && isProd) {
+    throw new Error(`${envVar} must be at least 32 characters in production`);
+  }
+  return new TextEncoder().encode(raw);
+}
+
+const secret = loadSecret("JWT_SECRET", "dev-secret-key-change-in-production");
+const refreshSecret = loadSecret("JWT_REFRESH_SECRET", "dev-refresh-secret-change-in-production");
 
 export interface JwtPayload {
   userId: number;

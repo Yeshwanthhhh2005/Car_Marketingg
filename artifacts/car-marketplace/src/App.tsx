@@ -26,18 +26,25 @@ import Contact from "@/pages/Contact";
 import About from "@/pages/About";
 import Blog from "@/pages/Blog";
 import Faq from "@/pages/Faq";
+import Warranty from "@/pages/Warranty";
 import { useEffect } from "react";
 
 const queryClient = new QueryClient();
 
+function isAuthenticated(): boolean {
+  // Two ways to know we're logged in:
+  //   (a) cookie auth: server set the readable `ap_csrf` cookie, or
+  //   (b) legacy bearer flow: token is in localStorage.
+  if (typeof document !== "undefined" && /(?:^|; )ap_csrf=/.test(document.cookie)) return true;
+  return Boolean(localStorage.getItem("auth_token"));
+}
+
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const [, setLocation] = useLocation();
   useEffect(() => {
-    if (!localStorage.getItem("auth_token")) {
-      setLocation("/login");
-    }
+    if (!isAuthenticated()) setLocation("/login");
   }, [setLocation]);
-  if (!localStorage.getItem("auth_token")) return null;
+  if (!isAuthenticated()) return null;
   return <Component />;
 }
 
@@ -66,6 +73,7 @@ function Router() {
           <Route path="/about" component={About} />
           <Route path="/blog" component={Blog} />
           <Route path="/faq" component={Faq} />
+          <Route path="/warranty" component={Warranty} />
           <Route component={NotFound} />
         </Switch>
       </main>

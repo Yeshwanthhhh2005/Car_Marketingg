@@ -6,6 +6,11 @@ import { LoginBody, RegisterBody, VerifyOtpBody } from "@workspace/api-zod";
 import { signToken, signRefreshToken, verifyRefreshToken } from "../lib/jwt";
 import { requireAuth, type AuthVariables } from "../middlewares/auth";
 import { generateOtp, storeOtp, sendOtp, verifyOtp as verifyStoredOtp } from "../lib/otp";
+import {
+  setAuthCookies,
+  clearAuthCookies,
+  getRefreshTokenFromRequest,
+} from "../lib/auth-cookies";
 
 const router = new Hono<{ Variables: AuthVariables }>();
 
@@ -52,9 +57,10 @@ router.post("/auth/register", async (c) => {
   const refreshToken = await signRefreshToken({ userId: user.id });
 
   const otp = generateOtp();
-  storeOtp(phone, otp);
+  await storeOtp(phone, otp);
   await sendOtp(phone, otp).catch(() => {/* non-fatal in dev */});
 
+  setAuthCookies(c, token, refreshToken);
   return c.json(
     { user: buildUser(user), token, refreshToken, message: "Registered. Please verify your OTP." },
     201,
@@ -94,6 +100,7 @@ router.post("/auth/login", async (c) => {
   const token = await signToken({ userId: user.id, role: user.role });
   const refreshToken = await signRefreshToken({ userId: user.id });
 
+  setAuthCookies(c, token, refreshToken);
   return c.json({ user: buildUser(user), token, refreshToken, message: "Login successful" });
 });
 
@@ -106,7 +113,7 @@ router.post("/auth/verify-otp", async (c) => {
 
   const { phone, otp } = parsed.data;
 
-  const result = verifyStoredOtp(phone, otp);
+  const result = await verifyStoredOtp(phone, otp);
   if (result !== "valid") {
     const messages: Record<string, string> = {
       invalid: "Invalid OTP",
@@ -126,6 +133,7 @@ router.post("/auth/verify-otp", async (c) => {
   const token = await signToken({ userId: user.id, role: user.role });
   const refreshToken = await signRefreshToken({ userId: user.id });
 
+  setAuthCookies(c, token, refreshToken);
   return c.json({
     user: buildUser({ ...user, isVerified: true }),
     token,
@@ -143,7 +151,7 @@ router.post("/auth/resend-otp", async (c) => {
   if (!user) return c.json({ error: "User not found" }, 404);
 
   const otp = generateOtp();
-  storeOtp(phone, otp);
+  await storeOtp(phone, otp);
   await sendOtp(phone, otp);
 
   return c.json({ message: "OTP sent" });
@@ -151,11 +159,12 @@ router.post("/auth/resend-otp", async (c) => {
 
 router.post("/auth/refresh", async (c) => {
   const body = await c.req.json().catch(() => null);
-  if (!body?.refreshToken) return c.json({ error: "refreshToken is required" }, 400);
+  const incoming = body?.refreshToken ?? getRefreshTokenFromRequest(c);
+  if (!incoming) return c.json({ error: "refreshToken is required" }, 400);
 
   let payload: { userId: number };
   try {
-    payload = await verifyRefreshToken(body.refreshToken);
+    payload = await verifyRefreshToken(incoming);
   } catch {
     return c.json({ error: "Invalid or expired refresh token" }, 401);
   }
@@ -166,7 +175,13 @@ router.post("/auth/refresh", async (c) => {
   const token = await signToken({ userId: user.id, role: user.role });
   const refreshToken = await signRefreshToken({ userId: user.id });
 
+  setAuthCookies(c, token, refreshToken);
   return c.json({ token, refreshToken });
+});
+
+router.post("/auth/logout", async (c) => {
+  clearAuthCookies(c);
+  return c.json({ message: "Logged out" });
 });
 
 router.get("/auth/me", requireAuth, async (c) => {

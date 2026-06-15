@@ -1,54 +1,39 @@
 import { useState } from "react";
-import { CheckCircle2, AlertCircle, Car, FileText, Shield, Calendar, MapPin, User } from "lucide-react";
+import { CheckCircle2, AlertCircle, Car, FileText, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-
-const FAKE_RC: Record<string, any> = {
-  "MH01AB1234": {
-    regNumber: "MH 01 AB 1234", owner: "Rahul Sharma", fatherName: "Suresh Sharma",
-    address: "402, Andheri West, Mumbai, Maharashtra – 400053",
-    vehicleClass: "Motor Car (LMV)", maker: "Hyundai", model: "Creta 1.5 SX(O)",
-    color: "Phantom Black", fuelType: "Petrol", chassisNo: "MALE**********4567",
-    engineNo: "G4FG*****890", regDate: "15-Mar-2021", validity: "14-Mar-2036",
-    insurance: "HDFC ERGO – Valid till 14-Mar-2025", puc: "Valid till 28-Feb-2025",
-    fitnessValid: "14-Mar-2036", status: "Active", hypothecation: "None",
-    rcStatus: "Active", blacklist: "Not Blacklisted",
-  },
-  "KA05CD5678": {
-    regNumber: "KA 05 CD 5678", owner: "Priya Nair", fatherName: "Mohan Nair",
-    address: "12, Koramangala 4th Block, Bengaluru, Karnataka – 560034",
-    vehicleClass: "Motor Car (LMV)", maker: "Maruti Suzuki", model: "Swift ZXI+",
-    color: "Superior White", fuelType: "Petrol", chassisNo: "MA3EWDE1S*****123",
-    engineNo: "K12N*****456", regDate: "08-Jun-2020", validity: "07-Jun-2035",
-    insurance: "Bajaj Allianz – Valid till 07-Jun-2025", puc: "Valid till 30-Apr-2025",
-    fitnessValid: "07-Jun-2035", status: "Active", hypothecation: "HDFC Bank (Cleared)",
-    rcStatus: "Active", blacklist: "Not Blacklisted",
-  },
-  "DL01EF9999": {
-    regNumber: "DL 01 EF 9999", owner: "Amit Gupta", fatherName: "Rajesh Gupta",
-    address: "45, Sector 62, Noida, Uttar Pradesh – 201301",
-    vehicleClass: "Motor Car (LMV)", maker: "Tata Motors", model: "Nexon EV Max",
-    color: "Pristine White", fuelType: "Electric", chassisNo: "MAT605956N*****78",
-    engineNo: "EMTR*****001", regDate: "22-Nov-2022", validity: "21-Nov-2037",
-    insurance: "ICICI Lombard – Valid till 21-Nov-2025", puc: "N/A (Electric Vehicle)",
-    fitnessValid: "21-Nov-2037", status: "Active", hypothecation: "None",
-    rcStatus: "Active", blacklist: "Not Blacklisted",
-  },
-};
+import { vahanApi, type RcLookup } from "@/lib/api";
 
 export default function RcCheck() {
   const [reg, setReg] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "found" | "not_found">("idle");
-  const [data, setData] = useState<any>(null);
+  const [status, setStatus] = useState<"idle" | "loading" | "found" | "not_found" | "error">("idle");
+  const [data, setData] = useState<RcLookup | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [cached, setCached] = useState(false);
 
-  const handleCheck = () => {
+  const handleCheck = async () => {
     const key = reg.replace(/\s/g, "").toUpperCase();
+    if (!key) return;
     setStatus("loading");
-    setTimeout(() => {
-      const found = FAKE_RC[key];
-      if (found) { setData(found); setStatus("found"); }
-      else { setData(null); setStatus("not_found"); }
-    }, 1000);
+    setError(null);
+    try {
+      const res = await vahanApi.rcLookup(key);
+      setData(res.data);
+      setCached(res.cached);
+      setStatus("found");
+    } catch (err) {
+      const msg = (err as Error).message ?? "";
+      if (msg.toLowerCase().includes("not found") || msg.toLowerCase().includes("fixture")) {
+        setStatus("not_found");
+        setData(null);
+      } else if (msg.toLowerCase().includes("unauthorized")) {
+        setStatus("error");
+        setError("Please log in to check RC status.");
+      } else {
+        setStatus("error");
+        setError(msg || "Lookup failed.");
+      }
+    }
   };
 
   return (
@@ -64,7 +49,7 @@ export default function RcCheck() {
       <div className="container mx-auto px-4 py-12 max-w-2xl">
         <div className="bg-card border rounded-2xl p-6 mb-8">
           <h2 className="font-semibold mb-1">Enter Vehicle Registration Number</h2>
-          <p className="text-sm text-muted-foreground mb-4">Format: MH 01 AB 1234 &nbsp;·&nbsp; Try: KA05CD5678, MH01AB1234</p>
+          <p className="text-sm text-muted-foreground mb-4">Format: MH 01 AB 1234</p>
           <div className="flex gap-2">
             <input
               value={reg}
@@ -89,24 +74,36 @@ export default function RcCheck() {
           </div>
         )}
 
+        {status === "error" && (
+          <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-2xl p-5 text-red-700">
+            <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Lookup failed</p>
+              <p className="text-sm mt-1">{error}</p>
+            </div>
+          </div>
+        )}
+
         {status === "found" && data && (
           <div className="space-y-5">
-            {/* Status banner */}
             <div className="flex items-center gap-3 bg-green-50 border border-green-200 rounded-2xl p-4">
               <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0" />
               <div className="flex-1">
-                <p className="font-semibold text-green-800">RC Active & Valid</p>
-                <p className="text-sm text-green-700">{data.regNumber} · {data.blacklist}</p>
+                <p className="font-semibold text-green-800">RC Found</p>
+                <p className="text-sm text-green-700">{data.registrationNumber} {cached && "· Cached result"}</p>
               </div>
-              <Badge className="bg-green-100 text-green-700 border-green-300">{data.rcStatus}</Badge>
+              <Badge className="bg-green-100 text-green-700 border-green-300">{data.rtoCode ?? "—"}</Badge>
             </div>
 
-            {/* Owner & Vehicle */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="bg-card border rounded-2xl p-5">
-                <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><User className="w-4 h-4 text-primary" /> Owner Details</h3>
+                <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><User className="w-4 h-4 text-primary" /> Owner & RTO</h3>
                 <dl className="space-y-2.5 text-sm">
-                  {[["Owner Name", data.owner], ["Father's Name", data.fatherName], ["Address", data.address]].map(([k, v]) => (
+                  {[
+                    ["Owner Name", data.ownerName ?? "—"],
+                    ["RTO", data.rtoName ?? "—"],
+                    ["Registered At", data.registeredAt ?? "—"],
+                  ].map(([k, v]) => (
                     <div key={k}><dt className="text-muted-foreground text-xs">{k}</dt><dd className="font-medium leading-snug">{v}</dd></div>
                   ))}
                 </dl>
@@ -114,24 +111,27 @@ export default function RcCheck() {
               <div className="bg-card border rounded-2xl p-5">
                 <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><Car className="w-4 h-4 text-primary" /> Vehicle Details</h3>
                 <dl className="space-y-2.5 text-sm">
-                  {[["Make & Model", `${data.maker} ${data.model}`], ["Color", data.color], ["Fuel Type", data.fuelType], ["Vehicle Class", data.vehicleClass]].map(([k, v]) => (
+                  {[
+                    ["Make & Model", `${data.brand ?? ""} ${data.model ?? ""}`.trim() || "—"],
+                    ["Variant", data.variant ?? "—"],
+                    ["Year", data.year ? String(data.year) : "—"],
+                    ["Fuel Type", data.fuelType ?? "—"],
+                    ["Body Type", data.bodyType ?? "—"],
+                  ].map(([k, v]) => (
                     <div key={k}><dt className="text-muted-foreground text-xs">{k}</dt><dd className="font-medium">{v}</dd></div>
                   ))}
                 </dl>
               </div>
             </div>
 
-            {/* Documents status */}
             <div className="bg-card border rounded-2xl p-5">
               <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><FileText className="w-4 h-4 text-primary" /> Document Status</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 {[
-                  ["RC Registration Date", data.regDate, "ok"],
-                  ["RC Valid Till", data.validity, "ok"],
-                  ["Insurance", data.insurance, "ok"],
-                  ["PUC Certificate", data.puc, "ok"],
-                  ["Fitness Valid Till", data.fitnessValid, "ok"],
-                  ["Hypothecation", data.hypothecation, data.hypothecation === "None" ? "ok" : "warn"],
+                  ["Insurance", data.insuranceExpiry ? `Valid till ${data.insuranceExpiry}` : "Unknown", data.insuranceValid ? "ok" : "warn"],
+                  ["PUC", data.pucExpiry ? `Valid till ${data.pucExpiry}` : "Unknown", "ok"],
+                  ["Engine No.", data.engineNumber ?? "—", "ok"],
+                  ["Chassis No.", data.chassisNumber ?? "—", "ok"],
                 ].map(([label, val, type]) => (
                   <div key={label as string} className={`flex items-start gap-2 p-3 rounded-xl border ${type === "ok" ? "bg-green-50/50 border-green-200/50" : "bg-amber-50/50 border-amber-200/50"}`}>
                     <CheckCircle2 className={`w-4 h-4 mt-0.5 flex-shrink-0 ${type === "ok" ? "text-green-500" : "text-amber-500"}`} />
@@ -141,7 +141,7 @@ export default function RcCheck() {
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground text-center">Data sourced from VAHAN (Ministry of Road Transport & Highways). For official use, visit parivahan.gov.in</p>
+            <p className="text-xs text-muted-foreground text-center">Data sourced from VAHAN (Ministry of Road Transport & Highways) via Surepass. For official use, visit parivahan.gov.in</p>
           </div>
         )}
       </div>

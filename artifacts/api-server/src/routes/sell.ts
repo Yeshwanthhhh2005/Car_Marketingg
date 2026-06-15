@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, sellListingsTable } from "@workspace/db";
 import { ValuateCarBody, CreateSellListingBody } from "@workspace/api-zod";
 import { requireAuth, type AuthVariables } from "../middlewares/auth";
+import { getValuationEngine } from "../providers/valuation";
 
 const router = new Hono<{ Variables: AuthVariables }>();
 
@@ -13,28 +14,17 @@ router.post("/sell/valuate", async (c) => {
     return c.json({ error: parsed.error.message }, 400);
   }
 
-  const { year, kmDriven, fuelType } = parsed.data;
-  const currentYear = new Date().getFullYear();
-  const age = currentYear - year;
-  const basePrice = 800000;
-  const ageFactor = Math.max(0.3, 1 - age * 0.08);
-  const kmFactor = Math.max(0.4, 1 - (kmDriven / 200000) * 0.5);
-  const fuelFactor = fuelType === "electric" ? 1.2 : fuelType === "diesel" ? 1.05 : 1.0;
-  const estimated = Math.round(basePrice * ageFactor * kmFactor * fuelFactor);
-
-  return c.json({
-    estimatedMin: Math.round(estimated * 0.9),
-    estimatedMax: Math.round(estimated * 1.1),
-    estimatedValue: estimated,
-    confidence: 0.87,
-    factors: [
-      `${age} year old vehicle`,
-      `${kmDriven.toLocaleString()} km driven`,
-      `${fuelType} fuel type`,
-      "Good market demand",
-    ],
-    marketTrend: age < 3 ? "rising" : age < 6 ? "stable" : "falling",
+  const result = await getValuationEngine().valuate({
+    brand: parsed.data.brand,
+    model: parsed.data.model,
+    year: parsed.data.year,
+    kmDriven: parsed.data.kmDriven,
+    fuelType: parsed.data.fuelType,
+    transmission: parsed.data.transmission,
+    city: parsed.data.city,
   });
+
+  return c.json(result);
 });
 
 router.use("/sell/listings*", requireAuth);

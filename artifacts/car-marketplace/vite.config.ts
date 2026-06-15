@@ -5,6 +5,10 @@ import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { mockApiPlugin } from "./mock-api";
 
+const API_SERVER = process.env.API_SERVER_URL ?? "http://localhost:3000";
+// When API_SERVER_URL is set, proxy /api to the real server. Otherwise fall back to the mock plugin.
+const USE_MOCK_API = !process.env.API_SERVER_URL;
+
 const rawPort = process.env.PORT;
 
 if (!rawPort) {
@@ -33,7 +37,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
-    mockApiPlugin(),
+    ...(USE_MOCK_API ? [mockApiPlugin()] : []),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [
@@ -68,6 +72,17 @@ export default defineConfig({
     fs: {
       strict: true,
     },
+    ...(USE_MOCK_API
+      ? {}
+      : {
+          proxy: {
+            "/api": {
+              target: API_SERVER,
+              changeOrigin: true,
+              secure: false,
+            },
+          },
+        }),
   },
   preview: {
     port,

@@ -11,7 +11,8 @@ import { buildCarCard } from "../lib/helpers";
 
 const router = new Hono<{ Variables: AuthVariables }>();
 
-router.use("*", requireAuth);
+router.use("/inspections", requireAuth);
+router.use("/inspections/*", requireAuth);
 
 router.get("/inspections", async (c) => {
   const parsed = ListInspectionsQueryParams.safeParse(c.req.query());

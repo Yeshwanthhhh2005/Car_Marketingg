@@ -29,6 +29,12 @@ tags:
     description: Admin operations
   - name: inspections
     description: Inspection management
+  - name: payments
+    description: Payment gateway orders, status, webhooks
+  - name: vahan
+    description: VAHAN / RC / e-challan lookups
+  - name: kyc
+    description: PAN / Aadhaar / DL verification
 
 paths:
   /healthz:
@@ -894,6 +900,221 @@ paths:
                 items:
                   $ref: "#/components/schemas/Testimonial"
 
+  /vahan/rc-lookup:
+    post:
+      operationId: vahanRcLookup
+      tags: [vahan]
+      summary: Look up RC details for a vehicle registration number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationLookupBody"
+      responses:
+        "200":
+          description: RC details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RcLookupResponse"
+
+  /vahan/echallan:
+    post:
+      operationId: vahanEchallan
+      tags: [vahan]
+      summary: Look up pending e-challans for a vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationLookupBody"
+      responses:
+        "200":
+          description: e-Challan list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EChallanResponse"
+
+  /payments/create-order:
+    post:
+      operationId: createPaymentOrder
+      tags: [payments]
+      summary: Create a payment order with the configured gateway
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentOrderBody"
+      responses:
+        "200":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOrder"
+
+  /payments/webhook:
+    post:
+      operationId: paymentsWebhook
+      tags: [payments]
+      summary: Provider webhook (signature-verified)
+      responses:
+        "200":
+          description: Acknowledged
+
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      tags: [payments]
+      summary: Get a payment by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payment details
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /kyc/me:
+    get:
+      operationId: getKycProfile
+      tags: [kyc]
+      summary: Get current user's KYC profile
+      responses:
+        "200":
+          description: KYC profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KycProfile"
+
+  /kyc/pan/verify:
+    post:
+      operationId: verifyPan
+      tags: [kyc]
+      summary: Verify PAN number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pan: { type: string }
+              required: [pan]
+      responses:
+        "200":
+          description: Verification result
+
+  /kyc/aadhaar/init:
+    post:
+      operationId: initAadhaarOtp
+      tags: [kyc]
+      summary: Begin Aadhaar OTP verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aadhaar: { type: string }
+              required: [aadhaar]
+      responses:
+        "200":
+          description: Reference id
+
+  /kyc/aadhaar/verify:
+    post:
+      operationId: verifyAadhaarOtp
+      tags: [kyc]
+      summary: Verify Aadhaar OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                referenceId: { type: string }
+                otp: { type: string }
+              required: [referenceId, otp]
+      responses:
+        "200":
+          description: Verification result
+
+  /kyc/dl/verify:
+    post:
+      operationId: verifyDl
+      tags: [kyc]
+      summary: Verify driving licence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dlNumber: { type: string }
+                dob: { type: string }
+              required: [dlNumber, dob]
+      responses:
+        "200":
+          description: Verification result
+
+  /financing/apply:
+    post:
+      operationId: applyFinancing
+      tags: [financing]
+      summary: Submit a loan application to the lending partner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinancingApplyBody"
+      responses:
+        "200":
+          description: Application submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancingApplicationResult"
+
+  /financing/applications:
+    get:
+      operationId: listFinancingApplications
+      tags: [financing]
+      summary: List the current user's loan applications
+      responses:
+        "200":
+          description: Applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Clear session cookies
+      responses:
+        "200":
+          description: Logged out
+
 components:
   schemas:
     HealthStatus:
@@ -1594,3 +1815,124 @@ components:
         createdAt:
           type: string
       required: [id, customerName, city, rating, review, carPurchased]
+
+    RegistrationLookupBody:
+      type: object
+      properties:
+        registrationNumber:
+          type: string
+      required: [registrationNumber]
+
+    RcLookupResponse:
+      type: object
+      properties:
+        cached: { type: boolean }
+        fetchedAt: { type: string }
+        data:
+          type: object
+          properties:
+            registrationNumber: { type: string }
+            ownerName: { type: string, nullable: true }
+            brand: { type: string, nullable: true }
+            model: { type: string, nullable: true }
+            variant: { type: string, nullable: true }
+            year: { type: integer, nullable: true }
+            fuelType: { type: string, nullable: true }
+            bodyType: { type: string, nullable: true }
+            engineNumber: { type: string, nullable: true }
+            chassisNumber: { type: string, nullable: true }
+            registeredAt: { type: string, nullable: true }
+            rtoCode: { type: string, nullable: true }
+            rtoName: { type: string, nullable: true }
+            insuranceValid: { type: boolean, nullable: true }
+            insuranceExpiry: { type: string, nullable: true }
+            pucExpiry: { type: string, nullable: true }
+      required: [cached, fetchedAt, data]
+
+    EChallan:
+      type: object
+      properties:
+        challanNumber: { type: string }
+        date: { type: string }
+        amount: { type: number }
+        status: { type: string }
+        offence: { type: string }
+        location: { type: string, nullable: true }
+      required: [challanNumber, date, amount, status, offence]
+
+    EChallanResponse:
+      type: object
+      properties:
+        cached: { type: boolean }
+        fetchedAt: { type: string }
+        data:
+          type: object
+          properties:
+            registrationNumber: { type: string }
+            challans:
+              type: array
+              items:
+                $ref: "#/components/schemas/EChallan"
+            totalPending: { type: number }
+      required: [cached, fetchedAt, data]
+
+    CreatePaymentOrderBody:
+      type: object
+      properties:
+        amount: { type: number }
+        purpose:
+          type: string
+          enum: [token_booking, full_payment, inspection_fee, financing_processing]
+        carId: { type: integer }
+        testDriveId: { type: integer }
+        sellListingId: { type: integer }
+        returnUrl: { type: string }
+      required: [amount, purpose, returnUrl]
+
+    PaymentOrder:
+      type: object
+      properties:
+        paymentId: { type: integer }
+        providerOrderId: { type: string }
+        paymentSessionId: { type: string }
+        provider: { type: string }
+        amount: { type: number }
+      required: [paymentId, providerOrderId, paymentSessionId, provider, amount]
+
+    KycProfile:
+      type: object
+      properties:
+        panStatus: { type: string }
+        panNumber: { type: string, nullable: true }
+        panName: { type: string, nullable: true }
+        aadhaarStatus: { type: string }
+        aadhaarLast4: { type: string, nullable: true }
+        aadhaarName: { type: string, nullable: true }
+        dlStatus: { type: string }
+        dlNumber: { type: string, nullable: true }
+        verifiedAt: { type: string, nullable: true }
+        provider: { type: string }
+      required: [panStatus, aadhaarStatus, dlStatus, provider]
+
+    FinancingApplyBody:
+      type: object
+      properties:
+        carId: { type: integer }
+        downPayment: { type: number }
+        tenureMonths: { type: integer }
+        monthlyIncome: { type: number }
+        employmentType:
+          type: string
+          enum: [salaried, self_employed, business_owner, other]
+      required: [carId, downPayment, tenureMonths, monthlyIncome, employmentType]
+
+    FinancingApplicationResult:
+      type: object
+      properties:
+        applicationId: { type: integer }
+        status: { type: string }
+        partnerBank: { type: string }
+        approvedAmount: { type: number, nullable: true }
+        approvedRate: { type: number, nullable: true }
+        rejectionReason: { type: string, nullable: true }
+      required: [applicationId, status, partnerBank]

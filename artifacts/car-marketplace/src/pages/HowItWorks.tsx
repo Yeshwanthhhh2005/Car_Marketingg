@@ -1,5 +1,8 @@
 import { Link } from "wouter";
-import { Search, ShieldCheck, Truck, CreditCard, Star, CheckCircle2, ArrowRight, Phone, Calendar, FileText, Award } from "lucide-react";
+import {
+  Search, ShieldCheck, Truck, CreditCard, Star, CheckCircle2, ArrowRight, Phone,
+  Calendar, FileText, Award, Cog, Zap, Car, Armchair, Disc3,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -18,12 +21,12 @@ const SELL_STEPS = [
 ];
 
 const INSPECT_STEPS = [
-  { label: "Engine & Drivetrain", points: 50, icon: "⚙️" },
-  { label: "Electrical Systems", points: 30, icon: "⚡" },
-  { label: "Exterior & Body", points: 40, icon: "🚗" },
-  { label: "Interior & Comfort", points: 30, icon: "🪑" },
-  { label: "Tyres & Brakes", points: 30, icon: "🔄" },
-  { label: "Documentation", points: 20, icon: "📋" },
+  { label: "Engine & Drivetrain", points: 50, Icon: Cog },
+  { label: "Electrical Systems", points: 30, Icon: Zap },
+  { label: "Exterior & Body", points: 40, Icon: Car },
+  { label: "Interior & Comfort", points: 30, Icon: Armchair },
+  { label: "Tyres & Brakes", points: 30, Icon: Disc3 },
+  { label: "Documentation", points: 20, Icon: FileText },
 ];
 
 const CERT_TIERS = [
@@ -111,9 +114,11 @@ export default function HowItWorks() {
             <p className="text-slate-300 max-w-lg mx-auto">Every car is evaluated across 6 major categories by our certified inspectors.</p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl mx-auto mb-10">
-            {INSPECT_STEPS.map(({ label, points, icon }) => (
+            {INSPECT_STEPS.map(({ label, points, Icon }) => (
               <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-5 text-center">
-                <div className="text-3xl mb-3">{icon}</div>
+                <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center">
+                  <Icon className="w-6 h-6" />
+                </div>
                 <div className="font-semibold mb-1">{label}</div>
                 <div className="text-sm text-slate-400">{points} points</div>
               </div>
